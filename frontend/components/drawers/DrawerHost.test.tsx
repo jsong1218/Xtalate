@@ -32,6 +32,28 @@ vi.mock("next/navigation", () => ({
     new URLSearchParams(useSyncExternalStore(url.subscribe, () => url.search)),
 }));
 
+// The drawer bodies have their own tests; here they are stubs that show what the host handed them.
+vi.mock("./RawDrawer", () => ({
+  RawDrawer: ({ fileId }: { fileId: string }) => <p>Raw body for {fileId}</p>,
+}));
+vi.mock("./ProvenanceDrawer", () => ({
+  ProvenanceDrawer: ({ fileId, conversionId }: { fileId: string; conversionId: string | null }) => (
+    <p>
+      Provenance body for {fileId}, conversion {conversionId ?? "none"}
+    </p>
+  ),
+}));
+vi.mock("./StructureDrawer", () => ({
+  default: ({ fileId, conversionId }: { fileId: string; conversionId: string | null }) => (
+    <p>
+      Structure body for {fileId}, conversion {conversionId ?? "none"}
+    </p>
+  ),
+}));
+vi.mock("./AnalysisDrawer", () => ({
+  default: ({ fileId }: { fileId: string }) => <p>Analysis body for {fileId}</p>,
+}));
+
 function setViewport(desktop: boolean) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: desktop,
@@ -98,7 +120,7 @@ describe("DrawerHost", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Raw" }));
     expect(replace).toHaveBeenLastCalledWith("/f/file-1?drawer=raw", { scroll: false });
     const drawer = screen.getByRole("complementary", { name: "Raw" });
-    expect(drawer).toHaveTextContent("The raw file view is not built yet.");
+    expect(drawer).toHaveTextContent("Raw body for file-1");
     expect(screen.getByRole("tab", { name: "Raw" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getAllByRole("complementary")).toHaveLength(1);
   });
@@ -107,10 +129,8 @@ describe("DrawerHost", () => {
     url.search = "job=j1&drawer=structure";
     render(<DrawerHost fileId="file-1" />);
     expect(screen.getByRole("complementary", { name: "Structure" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open the structure viewer" })).toHaveAttribute(
-      "href",
-      "/f/file-1/structure",
-    );
+    // The heavy drawers are code-split: their body arrives after the chunk loads.
+    expect(await screen.findByText("Structure body for file-1, conversion none")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close Structure" }));
     expect(replace).toHaveBeenLastCalledWith("/f/file-1?job=j1", { scroll: false });
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
@@ -206,6 +226,26 @@ describe("DrawerHost", () => {
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 
+  it("hands the drawers the conversion named by a report route, and none elsewhere", async () => {
+    url.pathname = "/f/file-1/report/conv-9";
+    url.search = "drawer=provenance";
+    const { unmount } = render(<DrawerHost fileId="file-1" />);
+    expect(screen.getByText("Provenance body for file-1, conversion conv-9")).toBeInTheDocument();
+    unmount();
+    url.pathname = "/f/file-1";
+    url.search = "job=j1&drawer=provenance";
+    render(<DrawerHost fileId="file-1" />);
+    expect(screen.getByText("Provenance body for file-1, conversion none")).toBeInTheDocument();
+  });
+
+  it("drops the compare flag when it leaves the Structure drawer", async () => {
+    url.pathname = "/f/file-1/report/conv-9";
+    url.search = "drawer=structure&compare=1";
+    render(<DrawerHost fileId="file-1" />);
+    await userEvent.click(screen.getByRole("tab", { name: "Raw" }));
+    expect(replace).toHaveBeenLastCalledWith("/f/file-1/report/conv-9?drawer=raw", { scroll: false });
+  });
+
   it("lets the URL win over the remembered tab", () => {
     session.setItem(drawerStorageKey("file-1"), JSON.stringify({ tab: "provenance", width: 400 }));
     url.search = "drawer=analysis";
@@ -236,7 +276,7 @@ describe("DrawerHost", () => {
     const sheetTabs = screen.getAllByRole("tablist", { name: "Drawers" });
     expect(sheetTabs).toHaveLength(2);
     expect(sheet).toContainElement(sheetTabs[1]);
-    expect(sheet).toHaveTextContent("The raw file view is not built yet.");
+    expect(sheet).toHaveTextContent("Raw body for file-1");
 
     // Switching tab inside the sheet keeps it open on the new drawer.
     await act(async () => {

@@ -52,6 +52,11 @@ export interface StructureTabProps {
    * > 1`) gains the scrubber and windows over the same M59 endpoint — additive, never re-derived.
    */
   trajectorySource?: GeometrySource;
+  /**
+   * Render the tab's own "Structure" heading (default). The Structure drawer passes `false`: its
+   * header already names the drawer, and a second "Structure" heading would repeat it (S4).
+   */
+  heading?: boolean;
 }
 
 export function StructureTab({
@@ -59,10 +64,11 @@ export function StructureTab({
   label,
   conversionReport,
   trajectorySource,
+  heading = true,
 }: StructureTabProps) {
   return (
     <section aria-label="Structure" className="space-y-2">
-      <h2 className="text-lg font-semibold text-strong">Structure</h2>
+      {heading ? <h2 className="text-lg font-semibold text-strong">Structure</h2> : null}
       <StructureTabBody
         geometryState={geometryState}
         label={label}

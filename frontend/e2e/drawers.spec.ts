@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { FIXTURES, uploadFixture } from "./support/api";
+import { FIXTURES, fixturePath, uploadFixture } from "./support/api";
 
 /**
  * The bench drawers (pipeline bench S1, D305; redesign §4, §6, §7). On a `/f/[file_id]` route the
@@ -8,7 +8,9 @@ import { FIXTURES, uploadFixture } from "./support/api";
  * The drawer resizes from the keyboard within 320–720 px, and this browser tab remembers the last
  * drawer and width per file. Below 1024 px an open drawer is a modal sheet instead.
  *
- * S1 ships the host and honest placeholder bodies; later slices fill them.
+ * S4 fills the four bodies: Structure (the viewer, with Output and Compare modes on a report route),
+ * Raw (the bytes this browser kept when it uploaded the file), Provenance, and Analysis. The old
+ * `/f/[file_id]/structure` and `/analysis` routes redirect into their drawers.
  */
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -29,7 +31,8 @@ test("a drawer opens from its tab, lives in the URL, and closes back to its tab"
   await rawTab.click();
   const drawer = page.getByRole("complementary", { name: "Raw" });
   await expect(drawer).toBeVisible();
-  await expect(drawer).toContainText("The raw file view is not built yet.");
+  // This file was uploaded through the API, not this browser, so there are no bytes to show.
+  await expect(drawer.getByTestId("raw-absent")).toContainText("This browser does not hold this file's bytes.");
   await expect(rawTab).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(new RegExp(`/f/${fileId}\\?drawer=raw$`));
 
@@ -42,10 +45,7 @@ test("a drawer opens from its tab, lives in the URL, and closes back to its tab"
   const structure = page.getByRole("complementary", { name: "Structure" });
   await expect(structure).toBeVisible();
   await expect(page.getByRole("complementary")).toHaveCount(1);
-  await expect(structure.getByRole("link", { name: "Open the structure viewer" })).toHaveAttribute(
-    "href",
-    `/f/${fileId}/structure`,
-  );
+  await expect(structure.getByRole("heading", { level: 2, name: "Structure", exact: true })).toBeVisible();
 
   // Escape closes it and returns focus to its tab.
   await structure.getByRole("separator").focus();
@@ -106,10 +106,7 @@ test("below 1024 px an open drawer is a modal sheet", async ({ page, request }) 
   const sheet = page.getByRole("dialog", { name: "Analysis" });
   await expect(sheet).toBeVisible();
   await expect(page.getByRole("complementary")).toHaveCount(0);
-  await expect(sheet.getByRole("link", { name: "Open analysis" })).toHaveAttribute(
-    "href",
-    `/f/${fileId}/analysis`,
-  );
+  await expect(sheet.getByRole("heading", { level: 2, name: "Analysis", exact: true })).toBeVisible();
 
   // The sheet carries the same tabs; switching keeps it open on the new drawer.
   await sheet.getByRole("tab", { name: "Raw" }).click();
@@ -119,4 +116,42 @@ test("below 1024 px an open drawer is a modal sheet", async ({ page, request }) 
   await page.getByRole("button", { name: "Close Raw" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).not.toHaveURL(/drawer=/);
+});
+
+test("the Raw drawer shows the bytes this browser uploaded, and the Provenance drawer the file's identity", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Convert a file" }).click();
+  await page.getByLabel("Choose a file to convert").setInputFiles(fixturePath(FIXTURES.workedExample.file));
+  await page.waitForURL("**/f/**");
+  await expect(page.getByText(/^Detected\s/)).toBeVisible({ timeout: 30_000 });
+
+  const tabs = page.getByRole("tablist", { name: "Drawers" });
+  await tabs.getByRole("tab", { name: "Raw" }).click();
+  const raw = page.getByRole("complementary", { name: "Raw" });
+  const contents = raw.getByRole("region", { name: "Contents of worked-example.extxyz" });
+  await expect(contents).toBeVisible({ timeout: 30_000 });
+  await expect(raw.getByTestId("raw-extent")).toContainText(/^Showing [\d,]+ bytes of [\d,]+ bytes$/);
+  await expect(raw.getByRole("link", { name: "Download the original" })).toHaveAttribute("download", "worked-example.extxyz");
+
+  // The preview survives a reload of this tab; the original File does not.
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Contents of worked-example.extxyz" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("The original can be downloaded only before this tab reloads.")).toBeVisible();
+
+  await tabs.getByRole("tab", { name: "Provenance" }).click();
+  const provenance = page.getByRole("complementary", { name: "Provenance" }).getByTestId("file-provenance");
+  await expect(provenance).toContainText("worked-example.extxyz", { timeout: 30_000 });
+  await expect(provenance).toContainText("Extended XYZ");
+});
+
+test("the old structure and analysis routes open their drawers", async ({ page, request }) => {
+  const fileId = await uploadFixture(request, FIXTURES.workedExample);
+  await page.goto(`/f/${fileId}/structure`);
+  await expect(page).toHaveURL(new RegExp(`/f/${fileId}\\?drawer=structure$`));
+  await expect(page.getByRole("complementary", { name: "Structure" })).toBeVisible({ timeout: 30_000 });
+  await page.goto(`/f/${fileId}/analysis`);
+  await expect(page).toHaveURL(new RegExp(`/f/${fileId}\\?drawer=analysis$`));
+  await expect(page.getByRole("complementary", { name: "Analysis" })).toBeVisible({ timeout: 30_000 });
 });

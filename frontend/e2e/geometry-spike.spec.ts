@@ -90,7 +90,7 @@ test("a generated 10⁴-frame trajectory scrubs with browser memory flat under a
   // Baseline: the production Structure route at frame 0, then GC + sample.
   // ``domcontentloaded`` — the mounted selector below is the real readiness signal, and waiting
   // for full ``load`` can stall on a first compile of the route.
-  await page.goto(`/f/${fileId}/structure`, { waitUntil: "domcontentloaded" });
+  await page.goto(`/f/${fileId}?drawer=structure`, { waitUntil: "domcontentloaded" });
   const mount = page.locator("[data-mounted=true]");
   await expect(mount).toBeVisible({ timeout: 60_000 });
   await expect(mount).toHaveAttribute("data-current-frame", "0");

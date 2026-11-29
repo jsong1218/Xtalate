@@ -44,7 +44,7 @@ test("the report route opens stage 5 on the paper surface, and prints the report
   await expect(page.getByRole("banner")).toBeHidden();
   await expect(page.getByRole("navigation", { name: "Sources" })).toBeHidden();
   await expect(page.getByRole("contentinfo")).toBeHidden();
-  await expect(page.getByRole("tablist", { name: "Structure and Compare" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Open the structure" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Re-validate" })).toBeHidden();
   await expect(page.getByRole("link", { name: "Convert again with different choices" })).toBeHidden();
 

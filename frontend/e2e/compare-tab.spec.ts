@@ -46,7 +46,7 @@ test("the Compare tab renders source + output side by side from canonical geomet
     if (req.url().includes("/v1/download")) exportRequests.push(req.url());
   });
 
-  await page.goto(`/f/${fileId}/report/${conversionId}`);
+  await page.goto(`/f/${fileId}/report/${conversionId}?drawer=structure`);
   // Switch from the default Structure tab to the Compare tab.
   await expect(page.getByRole("tab", { name: "Compare" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("tab", { name: "Compare" }).click();
@@ -80,7 +80,7 @@ test("the two Compare viewers are camera-locked: a drag on one moves the other t
   const done = await pollJob(request, jobId, ["completed"]);
   const conversionId = String((done.result as { conversion_id: string }).conversion_id);
 
-  await page.goto(`/f/${fileId}/report/${conversionId}`);
+  await page.goto(`/f/${fileId}/report/${conversionId}?drawer=structure`);
   await expect(page.getByRole("tab", { name: "Compare" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("tab", { name: "Compare" }).click();
   const compare = page.locator('section[aria-label="Compare"]');
@@ -127,7 +127,7 @@ test("a frame_selection conversion's Compare source track carries the report's e
   const done = await pollJob(request, jobId, ["completed"]);
   const conversionId = String((done.result as { conversion_id: string }).conversion_id);
 
-  await page.goto(`/f/${fileId}/report/${conversionId}`);
+  await page.goto(`/f/${fileId}/report/${conversionId}?drawer=structure`);
   await expect(page.getByRole("tab", { name: "Compare" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("tab", { name: "Compare" }).click();
   const compare = page.locator('section[aria-label="Compare"]');
@@ -258,7 +258,7 @@ test("the Compare flagship: RMSD from the Validation Report, verbatim removed re
   );
   expect(suppliedCell, "the fabricated lattice must be recorded in supplied").toBeDefined();
 
-  await page.goto(`/f/${fileId}/report/${conversionId}`);
+  await page.goto(`/f/${fileId}/report/${conversionId}?drawer=structure`);
   await expect(page.getByRole("tab", { name: "Compare" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("tab", { name: "Compare" }).click();
   const compare = page.locator('section[aria-label="Compare"]');
@@ -298,15 +298,36 @@ test("the Compare flagship: RMSD from the Validation Report, verbatim removed re
     compare.locator(`a[href="#assumption-${suppliedCell!.from_assumption}"]`),
   ).toBeVisible();
 
-  // 4. The two Mol* canvases line up (S7 F1, D248): the source column carries a supplied-lattice
-  //    badge and the output column does not, which used to push the right canvas lower than the
-  //    left. The CSS subgrid now shares one row track across both columns, so the two canvas boxes
-  //    start at the same vertical offset. (Playwright's Desktop Chrome viewport is 1280px wide, so
-  //    the `lg:` subgrid is active.)
+  // 4. In the drawer the two viewers stack (D308): one column, the output below the source, the
+  //    two canvas boxes sharing a left edge and a width.
   const canvases = compare.getByTestId("viewer-canvas");
   await expect(canvases).toHaveCount(2);
-  const left = await canvases.nth(0).boundingBox();
-  const right = await canvases.nth(1).boundingBox();
+  const top = await canvases.nth(0).boundingBox();
+  const bottom = await canvases.nth(1).boundingBox();
+  expect(top, "the source canvas must have a layout box").not.toBeNull();
+  expect(bottom, "the output canvas must have a layout box").not.toBeNull();
+  expect(Math.abs(top!.x - bottom!.x), "the stacked canvases must share a left edge").toBeLessThan(2);
+  expect(Math.abs(top!.width - bottom!.width), "the stacked canvases must share a width").toBeLessThan(2);
+  expect(bottom!.y, "the output canvas sits below the source canvas").toBeGreaterThan(top!.y + top!.height);
+
+  // 5. Side by side, the two Mol* canvases line up (S7 F1, D248): the source column carries a
+  //    supplied-lattice badge and the output column does not, which used to push the right canvas
+  //    lower than the left. The CSS subgrid shares one row track across both columns, so the two
+  //    canvas boxes start at the same vertical offset. The side-by-side layout lives on the
+  //    standalone record (the drawer stacks), which a bookmark reaches once its source upload is
+  //    gone: history answering with no row for it is that state. Playwright's 1280px viewport keeps
+  //    `lg:` active.
+  await page.route("**/v1/history**", (route) =>
+    route.fulfill({ status: 200, json: { items: [], next_cursor: null } }),
+  );
+  await page.goto(`/conversions/${conversionId}`);
+  await page.getByRole("tab", { name: "Compare" }).click();
+  const sideBySide = page.locator('section[aria-label="Compare"]');
+  await expect(sideBySide.locator("[data-mounted=true]")).toHaveCount(2, { timeout: 60_000 });
+  const columns = sideBySide.getByTestId("viewer-canvas");
+  await expect(columns).toHaveCount(2);
+  const left = await columns.nth(0).boundingBox();
+  const right = await columns.nth(1).boundingBox();
   expect(left, "the source canvas must have a layout box").not.toBeNull();
   expect(right, "the output canvas must have a layout box").not.toBeNull();
   expect(

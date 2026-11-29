@@ -63,16 +63,8 @@ export function ConversionRecord({
   const [revalidateError, setRevalidateError] = useState<ErrorEnvelopeModel | null>(null);
   const [revalidating, setRevalidating] = useState(false);
   const [profile, setProfile] = useState("default");
-  // The viewer tab switch (M62-S1): one visualization surface at a time — the M60 Structure tab
-  // (output) is the default, the M62 Compare tab (source + output side by side) is one toggle away.
-  const [vizTab, setVizTab] = useState<"structure" | "compare">("structure");
 
   const query = useQuery(conversionQuery(conversionId));
-
-  // The conversion's **output** geometry (M60-S1): the Structure tab renders the result — the
-  // bytes the user downloads — fed straight from `GET /v1/conversions/{id}/geometry?side=output`
-  // at the default frame (D232).
-  const outputGeometry = useConversionGeometry(conversionId, "output");
 
   async function handleRevalidate() {
     setRevalidateError(null);
@@ -185,9 +177,93 @@ export function ConversionRecord({
         )}
       </div>
 
-      {/* The Structure / Compare viewer tabs (M60-S1 + M62-S1, Part 7 §6). A **refused**
-          conversion has no output bytes, so no viewer — the RefusalPanel above is the substance. */}
-      {refused ? null : (
+      {/* The viewers (M60-S1 + M62-S1, Part 7 §6). A **refused** conversion has no output bytes,
+          so no viewer — the RefusalPanel above is the substance. On the bench they live in the
+          Structure drawer (pipeline bench S4), so the record links there; the legacy standalone
+          route has no drawers and keeps them inline. */}
+      {refused ? null : inWorkspace && fileId ? (
+        <nav aria-label="Structure" className="flex flex-wrap gap-4 text-sm print:hidden">
+          <Link
+            href={`/f/${encodeURIComponent(fileId)}/report/${encodeURIComponent(conversionId)}?drawer=structure`}
+            scroll={false}
+            className="text-accent-text underline underline-offset-2"
+          >
+            Open the structure
+          </Link>
+          <Link
+            href={`/f/${encodeURIComponent(fileId)}/report/${encodeURIComponent(conversionId)}?drawer=structure&compare=1`}
+            scroll={false}
+            className="text-accent-text underline underline-offset-2"
+          >
+            Compare source and output
+          </Link>
+        </nav>
+      ) : (
+        <RecordViewers conversionId={conversionId} record={record} />
+      )}
+
+      {/* Re-validate: appends, never replaces (Part 6 §2), and works after the bytes are gone. */}
+      {record.validation_report ? (
+        <section aria-label="Re-validate" className="space-y-2 print:hidden">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-sm text-body">
+              <span>Tolerance profile</span>
+              <select
+                value={profile}
+                onChange={(e) => setProfile(e.target.value)}
+                disabled={revalidating}
+                className="rounded-md border border-line px-2 py-1 disabled:opacity-60"
+              >
+                <option value="default">default</option>
+                <option value="strict">strict (100× tighter)</option>
+                <option value="loose">loose (100× looser)</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={handleRevalidate}
+              disabled={revalidating}
+              className="rounded-md border border-line px-3 py-1.5 text-sm text-body hover:bg-raised disabled:opacity-60"
+            >
+              {revalidating ? "Re-validating…" : "Re-validate"}
+            </button>
+          </div>
+          <p className="text-xs text-faint">
+            Re-validation re-thresholds the measurements already recorded — it does not re-read the
+            file, and it <strong>adds</strong> a report rather than replacing this one.
+          </p>
+          {revalidateError ? <ErrorEnvelope envelope={revalidateError} /> : null}
+        </section>
+      ) : null}
+
+      {/* 5. Provenance — the citable facts. */}
+      <Provenance record={record} />
+
+      <nav className="flex flex-wrap gap-4 text-sm print:hidden">
+        <Link
+          href={fileId ? `/f/${fileId}?stage=3` : "/"}
+          className="text-muted underline"
+        >
+          {fileId ? "Convert again with different choices" : "Convert another file"}
+        </Link>
+      </nav>
+    </div>
+  );
+}
+
+/**
+ * The Structure / Compare viewer tabs, inline, for the legacy standalone record (which has no
+ * drawers). The viewer tab switch (M62-S1): one visualization surface at a time — the M60 Structure
+ * tab (output) is the default, the M62 Compare tab (source + output side by side) is one toggle away.
+ */
+function RecordViewers({ conversionId, record }: { conversionId: string; record: ConversionRecordModel }) {
+  const [vizTab, setVizTab] = useState<"structure" | "compare">("structure");
+  // The conversion's **output** geometry (M60-S1): the Structure tab renders the result — the
+  // bytes the user downloads — fed straight from `GET /v1/conversions/{id}/geometry?side=output`
+  // at the default frame (D232).
+  const outputGeometry = useConversionGeometry(conversionId, "output");
+  const report = record.conversion_report;
+  return (
         <section aria-label="Structure and Compare" className="print:hidden">
           <div
             role="tablist"
@@ -245,53 +321,5 @@ export function ConversionRecord({
             </div>
           )}
         </section>
-      )}
-
-      {/* Re-validate: appends, never replaces (Part 6 §2), and works after the bytes are gone. */}
-      {record.validation_report ? (
-        <section aria-label="Re-validate" className="space-y-2 print:hidden">
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-sm text-body">
-              <span>Tolerance profile</span>
-              <select
-                value={profile}
-                onChange={(e) => setProfile(e.target.value)}
-                disabled={revalidating}
-                className="rounded-md border border-line px-2 py-1 disabled:opacity-60"
-              >
-                <option value="default">default</option>
-                <option value="strict">strict (100× tighter)</option>
-                <option value="loose">loose (100× looser)</option>
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={handleRevalidate}
-              disabled={revalidating}
-              className="rounded-md border border-line px-3 py-1.5 text-sm text-body hover:bg-raised disabled:opacity-60"
-            >
-              {revalidating ? "Re-validating…" : "Re-validate"}
-            </button>
-          </div>
-          <p className="text-xs text-faint">
-            Re-validation re-thresholds the measurements already recorded — it does not re-read the
-            file, and it <strong>adds</strong> a report rather than replacing this one.
-          </p>
-          {revalidateError ? <ErrorEnvelope envelope={revalidateError} /> : null}
-        </section>
-      ) : null}
-
-      {/* 5. Provenance — the citable facts. */}
-      <Provenance record={record} />
-
-      <nav className="flex flex-wrap gap-4 text-sm print:hidden">
-        <Link
-          href={fileId ? `/f/${fileId}?stage=3` : "/"}
-          className="text-muted underline"
-        >
-          {fileId ? "Convert again with different choices" : "Convert another file"}
-        </Link>
-      </nav>
-    </div>
   );
 }

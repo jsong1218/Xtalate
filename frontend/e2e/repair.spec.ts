@@ -94,7 +94,8 @@ test("flagship: a wrap_into_cell card converts and the record shows the ⟳ mark
   // (c) The Compare tab renders the two canonical objects side by side — before (source) vs after
   //     (output) — with the repair record on the same page (the report panel always renders below
   //     the viewer tabs, so the ⟳ row is one glance away).
-  await page.getByRole("tab", { name: "Compare" }).click();
+  //     On the bench the viewers live in the Structure drawer; the record links there (S4).
+  await page.getByRole("link", { name: "Compare source and output" }).click();
   const compare = page.locator('section[aria-label="Compare"]');
   await expect(compare.getByRole("heading", { name: "Compare", exact: true })).toBeVisible();
   await expect(compare.locator("[data-mounted=true]")).toHaveCount(2, { timeout: 60_000 });

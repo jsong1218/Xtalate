@@ -7,6 +7,7 @@ import {
   parseDrawer,
   readStoredDrawer,
   writeStoredDrawer,
+  conversionIdFrom,
 } from "./drawerState";
 
 afterEach(() => {
@@ -68,5 +69,16 @@ describe("stored drawer", () => {
     });
     expect(() => writeStoredDrawer("f1", { tab: "raw", width: 400 })).not.toThrow();
     expect(readStoredDrawer("f1")).toBeNull();
+  });
+});
+
+describe("conversionIdFrom", () => {
+  it("reads the conversion from a report route, and only from one", () => {
+    expect(conversionIdFrom("/f/file-1/report/conv-9")).toBe("conv-9");
+    expect(conversionIdFrom("/f/file-1/report/conv%209")).toBe("conv 9");
+    expect(conversionIdFrom("/f/file-1")).toBeNull();
+    expect(conversionIdFrom("/f/file-1/report")).toBeNull();
+    expect(conversionIdFrom("/history")).toBeNull();
+    expect(conversionIdFrom(null)).toBeNull();
   });
 });

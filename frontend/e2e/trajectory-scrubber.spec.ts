@@ -20,7 +20,7 @@ test("a multi-frame file's Structure tab scrubs frames, and a single-frame file 
 }) => {
   const fileId = await uploadFixture(request, FIXTURES.multiFrame);
 
-  await page.goto(`/f/${fileId}/structure`);
+  await page.goto(`/f/${fileId}?drawer=structure`);
   await expect(page.getByRole("heading", { name: "Structure", exact: true })).toBeVisible({
     timeout: 30_000,
   });
@@ -42,7 +42,7 @@ test("a multi-frame file's Structure tab scrubs frames, and a single-frame file 
 
   // A single-frame file shows the M60 static render — no scrubber anywhere.
   const single = await uploadFixture(request, FIXTURES.workedExample);
-  await page.goto(`/f/${single}/structure`);
+  await page.goto(`/f/${single}?drawer=structure`);
   await expect(page.locator("[data-mounted=true]")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("slider", { name: "Trajectory frame" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Play|Pause/ })).toHaveCount(0);
@@ -54,7 +54,7 @@ test("a variable-cell trajectory draws the wireframe per displayed frame — a c
 }) => {
   const fileId = await uploadFixture(request, FIXTURES.variableCell);
 
-  await page.goto(`/f/${fileId}/structure`);
+  await page.goto(`/f/${fileId}?drawer=structure`);
   await expect(
     page.getByRole("heading", { name: "Structure", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
@@ -92,7 +92,7 @@ test("a conversion whose output is multi-frame scrubs on the output side", async
   expect(result.conversion_report?.status).toBe("completed");
   const conversionId = result.conversion_id;
 
-  await page.goto(`/f/${fileId}/report/${conversionId}`);
+  await page.goto(`/f/${fileId}/report/${conversionId}?drawer=structure`);
   await expect(page.getByRole("heading", { name: "Structure", exact: true })).toBeVisible({
     timeout: 30_000,
   });
@@ -125,7 +125,7 @@ test("an NpT XDATCAR's cell animates — the wireframe persists while the per-fr
   );
   expect(aLengths).toEqual([5.6, 5.8, 6.0]); // the cell breathes frame to frame
 
-  await page.goto(`/f/${fileId}/structure`);
+  await page.goto(`/f/${fileId}?drawer=structure`);
   await expect(
     page.getByRole("heading", { name: "Structure", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
@@ -152,7 +152,7 @@ test("a timestep-less XDATCAR scrubs by frame number with no invented time axis 
 }) => {
   const fileId = await uploadFixture(request, FIXTURES.mdXdatcar);
 
-  await page.goto(`/f/${fileId}/structure`);
+  await page.goto(`/f/${fileId}?drawer=structure`);
   await expect(
     page.getByRole("heading", { name: "Structure", exact: true }),
   ).toBeVisible({ timeout: 30_000 });

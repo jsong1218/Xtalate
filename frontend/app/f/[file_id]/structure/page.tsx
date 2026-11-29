@@ -1,33 +1,22 @@
-"use client";
-
-import { useParams } from "next/navigation";
-import { StructureTab } from "@/components/StructureTab";
-import { useFileGeometry } from "@/lib/geometry/useGeometry";
-import { useInspection } from "@/lib/api/useInspection";
+import { redirect } from "next/navigation";
 
 /**
- * The workspace's Structure tab (UI redesign S2, D244) — the M60–M63 `StructureTab` given its own
- * tab slot (design spec §3, D-R1): the file's own geometry from `GET /v1/files/{id}/geometry`
- * (D232), mounted unchanged with the honest loading/expired/error states it owns. S5 finishes the
- * promotion (the dev spike goes away); S2 just moves the surface here.
+ * `/f/[file_id]/structure` moved into the bench's Structure drawer (pipeline bench S4). Old links and
+ * bookmarks land on the bench with that drawer open; any query they carried comes along.
  */
-export default function StructureTabPage() {
-  const params = useParams<{ file_id: string }>();
-  const fileId = params.file_id;
-
-  const fileGeometry = useFileGeometry(fileId);
-  // The viewer label is the source filename when inspection knows it (one fetch, deduped with the
-  // rail); the geometry itself never depends on it.
-  const inspection = useInspection(fileId);
-  const label = inspection.status === "ready" ? inspection.report.file.filename : undefined;
-
-  return (
-    <div>
-      <StructureTab
-        geometryState={fileGeometry}
-        label={label}
-        trajectorySource={{ kind: "file", fileId }}
-      />
-    </div>
-  );
+export default async function StructureRedirect({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ file_id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { file_id } = await params;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (typeof value === "string") query.set(key, value);
+    else if (Array.isArray(value)) for (const v of value) query.append(key, v);
+  }
+  query.set("drawer", "structure");
+  redirect(`/f/${encodeURIComponent(file_id)}?${query.toString()}`);
 }

@@ -1,5 +1,6 @@
 import type { ErrorEnvelope } from "@/lib/report/types";
 import type { Schemas } from "./client";
+import { rememberRawUpload } from "@/lib/drawers/rawUpload";
 
 /**
  * The upload path to a file resource (MASTER_SPEC Part 6 §2.2, `POST /v1/upload`).
@@ -135,7 +136,12 @@ export function uploadFile(
         fraction: event.lengthComputable && event.total > 0 ? event.loaded / event.total : null,
       });
     };
-    xhr.onload = () => resolve(normalizeUploadOutcome(xhr.status, xhr.responseText));
+    xhr.onload = () => {
+      const outcome = normalizeUploadOutcome(xhr.status, xhr.responseText);
+      // The service never sends upload bytes back, so the Raw drawer reads what this tab kept (D308).
+      if (outcome.ok) void rememberRawUpload(outcome.data.file_id, file);
+      resolve(outcome);
+    };
     xhr.onerror = () =>
       resolve({
         ok: false,

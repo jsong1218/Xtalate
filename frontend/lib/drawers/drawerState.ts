@@ -84,3 +84,12 @@ export function writeStoredDrawer(fileId: string, value: StoredDrawer): void {
     // Storage blocked or full: the drawer still works, it just is not remembered.
   }
 }
+
+/**
+ * The conversion a drawer should describe: the one the report route names (`/f/<id>/report/<cid>`),
+ * else `null`. The bench's live `?job=` is not a record yet, so it gives the drawers no conversion.
+ */
+export function conversionIdFrom(pathname: string | null | undefined): string | null {
+  const match = /^\/f\/[^/?#]+\/report\/([^/?#]+)/.exec(pathname ?? "");
+  return match ? decodeURIComponent(match[1]) : null;
+}

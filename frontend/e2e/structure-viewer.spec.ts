@@ -32,7 +32,7 @@ test("a canonical object renders in embedded Mol* from the geometry endpoint, wi
 
   // The promoted home of the viewer: the workspace's Structure tab (moved out of the dev spike by
   // UI redesign S5). Same viewer, same render proof.
-  await page.goto(`/f/${fileId}/structure`);
+  await page.goto(`/f/${fileId}?drawer=structure`);
 
   // The mount completes: Mol* initializes WebGL, builds the structure from the geometry JSON, and
   // only then marks the container `data-mounted`. The dev server compiles cold, so the timeout is
@@ -77,7 +77,7 @@ test("the Structure tab's reset/expand controls work and the viewer survives a t
   request,
 }) => {
   const fileId = await uploadFixture(request, FIXTURES.workedExample);
-  await page.goto(`/f/${fileId}/structure`);
+  await page.goto(`/f/${fileId}?drawer=structure`);
 
   const mount = page.locator("[data-mounted=true]");
   await expect(mount).toBeVisible({ timeout: 60_000 });

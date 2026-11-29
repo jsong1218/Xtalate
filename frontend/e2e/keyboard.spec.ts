@@ -101,7 +101,7 @@ test("the frame scrubber and the bonds toggle are keyboard-operable (M63-S2)", a
   request,
 }) => {
   const fileId = await uploadFixture(request, FIXTURES.multiFrame);
-  await page.goto(`/f/${fileId}/structure`);
+  await page.goto(`/f/${fileId}?drawer=structure`);
   await expect(
     page.getByRole("heading", { name: "Structure", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
@@ -164,10 +164,10 @@ test("the Structure/Compare tab control switches tabs by keyboard (M63-S2)", asy
   const done = await pollJob(request, jobId, ["completed"]);
   const conversionId = String((done.result as { conversion_id: string }).conversion_id);
 
-  await page.goto(`/f/${fileId}/report/${conversionId}`);
-  // Scoped to the report's own tablist: the bench's "Drawers" tablist also has a "Structure" tab.
-  const viewerTabs = page.getByRole("tablist", { name: "Structure and Compare" });
-  const structureTab = viewerTabs.getByRole("tab", { name: "Structure" });
+  await page.goto(`/f/${fileId}/report/${conversionId}?drawer=structure`);
+  // Scoped to the Structure drawer's own tablist: its Output and Compare modes (pipeline bench S4).
+  const viewerTabs = page.getByRole("tablist", { name: "Structure view" });
+  const structureTab = viewerTabs.getByRole("tab", { name: "Output" });
   const compareTab = viewerTabs.getByRole("tab", { name: "Compare" });
   await expect(compareTab).toBeVisible({ timeout: 30_000 });
 

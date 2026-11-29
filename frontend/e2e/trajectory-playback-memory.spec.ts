@@ -75,7 +75,7 @@ test("playback of a generated 10⁴-frame trajectory holds browser memory flat (
   expect((await first.json()).frame_count).toBe(10_000);
 
   // The production Structure route mounts the scrubber over the full trajectory.
-  await page.goto(`/f/${fileId}/structure`, {
+  await page.goto(`/f/${fileId}?drawer=structure`, {
     waitUntil: "domcontentloaded",
   });
   await expect(page.locator("[data-mounted=true]")).toBeVisible({

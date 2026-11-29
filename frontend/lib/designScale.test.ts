@@ -30,7 +30,6 @@ type Rule = "radius" | "radiusFull" | "spacing" | "arbitraryPx";
 
 const KNOWN_DEBT: Record<Rule, string[]> = {
   radius: [
-    "app/f/[file_id]/analysis/page.tsx",
     "components/AnalysisResults.tsx",
     "components/DownloadPanel.tsx",
     "components/ErrorEnvelope.tsx",
@@ -56,7 +55,6 @@ const KNOWN_DEBT: Record<Rule, string[]> = {
     "components/shell/SourceRail.tsx",
   ],
   spacing: [
-    "app/f/[file_id]/analysis/page.tsx",
     "app/formats/page.tsx",
     "components/formats/FormatDetail.tsx",
     "components/formats/FormatGuidePanel.tsx",

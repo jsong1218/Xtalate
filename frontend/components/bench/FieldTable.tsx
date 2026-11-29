@@ -476,7 +476,15 @@ function OutcomeTable({
     return <p className="text-sm text-faint">No rows match this filter.</p>;
   }
   return (
-    <div className="-mx-2 overflow-x-auto" data-testid="outcome-table">
+    // A narrow column (a drawer open beside the record, a phone) scrolls the table sideways, so the
+    // scroll box is a named, focusable region a keyboard can scroll (axe scrollable-region-focusable).
+    <div
+      role="region"
+      aria-label={`Conversion outcome, ${report.source.format_id} to ${report.target.format_id}`}
+      tabIndex={0}
+      className="-mx-2 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      data-testid="outcome-table"
+    >
       <Table caption={`Conversion outcome, ${report.source.format_id} to ${report.target.format_id}`}>
         <thead>
           <tr>

@@ -138,6 +138,12 @@ export interface CompareTabProps {
   conversionReport?: ConversionReport;
   /** The validation report, already on the page (S2 reads its `checks[].measured`). */
   validationReport?: ValidationReport;
+  /**
+   * Stack source above output instead of side by side (the Structure drawer, S4). Tailwind 3.4 has
+   * no container queries, so a narrow drawer on a wide viewport opts out of the `lg:` two-column
+   * grid explicitly; the heading also steps down to an `<h3>` under the drawer's `<h2>`.
+   */
+  stacked?: boolean;
 }
 
 /**
@@ -214,7 +220,9 @@ export function CompareTab({
   conversionId,
   conversionReport,
   validationReport,
+  stacked = false,
 }: CompareTabProps) {
+  const Heading = stacked ? "h3" : "h2";
   const sourceGeometry = useConversionGeometry(conversionId, "source");
   const outputGeometry = useConversionGeometry(conversionId, "output");
   // v2.0 addendums item 2 — the camera-lock latch. The boolean drives the chip's label/state; the
@@ -240,7 +248,7 @@ export function CompareTab({
   if (precondition !== null) {
     return (
       <section aria-label="Compare" className="space-y-2">
-        <h2 className="text-lg font-semibold text-strong">Compare</h2>
+        <Heading className="text-lg font-semibold text-strong">Compare</Heading>
         {precondition}
       </section>
     );
@@ -305,7 +313,7 @@ export function CompareTab({
   return (
     <section aria-label="Compare" className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-strong">Compare</h2>
+        <Heading className="text-lg font-semibold text-strong">Compare</Heading>
         {/*
          * v2.0 addendums item 2 — the camera-sync latch chip. It makes the invisible camera-lock
          * broadcast (D239) legible: the two viewers move together *because* this is on, and a user
@@ -362,9 +370,10 @@ export function CompareTab({
       ) : null}
       <div
         data-testid="compare-grid"
-        className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto]"
+        data-stacked={stacked ? "" : undefined}
+        className={stacked ? "grid grid-cols-1 gap-4" : "grid grid-cols-1 gap-4 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto]"}
       >
-        <div className="lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:gap-2">
+        <div className={stacked ? undefined : "lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:gap-2"}>
           <StructureViewer
             geometry={sourceGeo}
             label="Source"
@@ -375,10 +384,10 @@ export function CompareTab({
             }}
             cameraControls={{ onReady: onSourceReady }}
             frameControl={sourceFrameControl}
-            subgrid
+            subgrid={!stacked}
           />
         </div>
-        <div className="lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:gap-2">
+        <div className={stacked ? undefined : "lg:row-span-3 lg:grid lg:grid-rows-subgrid lg:gap-2"}>
           <StructureViewer
             geometry={outputGeo}
             label="Output"
@@ -390,12 +399,12 @@ export function CompareTab({
             cameraControls={{ onReady: onOutputReady }}
             frameControl={outputFrameControl}
             suppliedCell={outputSuppliedCell}
-            subgrid
+            subgrid={!stacked}
           />
         </div>
       </div>
       {removedEntries.length > 0 ? (
-        <div className="mt-2 space-y-1 rounded border border-line px-3 py-2 lg:w-[calc(50%-0.5rem)]">
+        <div className={stacked ? "mt-2 space-y-1 rounded border border-line px-3 py-2" : "mt-2 space-y-1 rounded border border-line px-3 py-2 lg:w-[calc(50%-0.5rem)]"}>
           <p className="text-xs font-semibold text-strong">
             Fields the target could not hold
           </p>

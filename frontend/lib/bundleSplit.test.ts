@@ -24,17 +24,14 @@ import { describe, expect, it } from "vitest";
  *     boundary, never a static import.
  */
 
-// Every module allowed to statically value-import Mol*. The two geometry modules pull the full
-// runtime and are the dynamic-only leaves; `StructureLegend` is a deliberate, reviewed exception —
-// it reuses Mol*'s element-color helpers so its swatches cannot drift from the rendered pixels
-// (the single source of the rendered element colours). Those imports are NOT small — they pull
-// ~213 kB gzip — so every import site must load StructureLegend lazily (next/dynamic) to keep
-// them out of route and shell chunks. `StructureViewerMolstar`
-// (the ssr:false leaf) is permitted too but today reaches Mol* only through `molstarMount`, so it is
-// not currently a value-importer. Pinning to the actual set is what makes ANY new importer fail
-// review — the point of the guard.
+// Every module allowed to statically value-import Mol*: the two geometry modules, which pull the
+// full runtime and are the dynamic-only leaves. `StructureLegend` used to be a reviewed exception
+// (it imported Mol*'s element-color helpers, ~213 kB gzip); since pipeline bench S4 it reads the
+// hand-held table in `lib/structure/colors.ts`, which a test pins to Mol*'s palette, so it left the
+// list. `StructureViewerMolstar` (the ssr:false leaf) is permitted too but today reaches Mol* only
+// through `molstarMount`, so it is not currently a value-importer. Pinning to the actual set is what
+// makes ANY new importer fail review — the point of the guard.
 const HEAVY_IMPORT_ALLOWLIST = [
-  "components/StructureLegend.tsx",
   "lib/geometry/molstarLoader.ts",
   "lib/geometry/molstarMount.ts",
 ].sort();
@@ -128,5 +125,19 @@ describe("Mol* bundle route-split", () => {
     expect(src).not.toMatch(
       /^\s*import\s+(?!type\b)[^;]*from\s+["']\.\/StructureViewerMolstar["']/m,
     );
+  });
+
+  it("keeps the Structure and Analysis drawers behind a dynamic ssr:false boundary in DrawerHost", () => {
+    // The bench mounts DrawerHost on every file route, so a static import of either drawer would
+    // pull the viewer stack (and Analysis's plugin UI) into the bench's first-load JS (S4).
+    const src = readFileSync(join(process.cwd(), "components/drawers/DrawerHost.tsx"), "utf8");
+    for (const drawer of ["StructureDrawer", "AnalysisDrawer"]) {
+      expect(src).toMatch(
+        new RegExp(`dynamic\\(\\s*\\(\\)\\s*=>\\s*import\\("\\./${drawer}"\\),\\s*\\{\\s*ssr:\\s*false`),
+      );
+      expect(src).not.toMatch(
+        new RegExp(`^\\s*import\\s+(?!type\\b)[^;]*from\\s+["']\\./${drawer}["']`, "m"),
+      );
+    }
   });
 });

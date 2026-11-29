@@ -35,13 +35,10 @@ import {
   type GeometrySource,
 } from "@/lib/geometry/useTrajectoryWindow";
 import { TrajectoryScrubber } from "./TrajectoryScrubber";
+// The legend reads the hand-held color table (no Mol* modules), so it loads statically (S4).
+import { StructureLegend } from "./StructureLegend";
 import { LossTag } from "@/components/loss/icons";
 import type { CameraControls, ViewerControls } from "./StructureViewerMolstar";
-
-// StructureLegend pulls Mol* colour modules (~213 kB gzip); load it lazily so they stay out of route chunks.
-const StructureLegend = dynamic(() => import("./StructureLegend").then((m) => m.StructureLegend), {
-  ssr: false,
-});
 
 const MolstarView = dynamic(() => import("./StructureViewerMolstar"), {
   ssr: false,

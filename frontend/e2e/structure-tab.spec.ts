@@ -25,7 +25,7 @@ test("the file page's Structure tab renders the file's geometry from the endpoin
   const fileId = await uploadFixture(request, FIXTURES.workedExample);
 
   // The file's structure lives on the workspace's Structure tab (UI redesign S2).
-  await page.goto(`/f/${fileId}/structure`);
+  await page.goto(`/f/${fileId}?drawer=structure`);
   await expect(
     page.getByRole("heading", { name: "Structure", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
@@ -41,7 +41,7 @@ test("the file page's Structure tab renders the file's geometry from the endpoin
 test("the record's Structure tab renders the output geometry", async ({ page, request }) => {
   const { conversionId, fileId } = await seedCompletedConversion(request);
 
-  await page.goto(`/f/${fileId}/report/${conversionId}`);
+  await page.goto(`/f/${fileId}/report/${conversionId}?drawer=structure`);
   await expect(
     page.getByRole("heading", { name: "Structure", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
@@ -93,7 +93,7 @@ test("an expired-output conversion shows the expired state while the reports sti
     }),
   );
 
-  await page.goto(`/f/${fileId}/report/${conversionId}`);
+  await page.goto(`/f/${fileId}/report/${conversionId}?drawer=structure`);
 
   // Expired, not "not found": the tab says the bytes are gone…
   await expect(page.getByText(/The output bytes have expired/)).toBeVisible({ timeout: 30_000 });

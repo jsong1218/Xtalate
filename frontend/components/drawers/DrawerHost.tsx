@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Atom, ChartLine, FileCode, ScrollText, X, type LucideIcon } from "lucide-react";
 import {
@@ -15,6 +15,8 @@ import {
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { Sheet } from "@/components/ui/Sheet";
+import { ProvenanceDrawer } from "./ProvenanceDrawer";
+import { RawDrawer } from "./RawDrawer";
 import {
   DRAWER_DEFAULT_WIDTH,
   DRAWER_MAX_WIDTH,
@@ -22,6 +24,7 @@ import {
   DRAWER_TABS,
   DRAWER_WIDTH_STEP,
   clampWidth,
+  conversionIdFrom,
   drawerLabel,
   parseDrawer,
   readStoredDrawer,
@@ -44,8 +47,10 @@ import {
  *   keys (16 px a press; Home and End jump to the ends). Its close button returns focus to the tab.
  * - **Below 1024 px** the open drawer is a full-width `Sheet` with the same tabs across its top.
  *
- * The four bodies are placeholders in this slice. Structure and Analysis link to the pages that
- * still hold them; Raw and Provenance say plainly that they are not built yet.
+ * The four bodies (S4): Structure (the Mol* viewer, with Output/Compare on a report route), Raw
+ * (what this browser kept of the upload, D308), Provenance (the record's or the Discovery
+ * Report's), and Analysis (moved from its page). Structure and Analysis load through
+ * `next/dynamic`, so opening the bench never pays for Mol*.
  */
 
 const TAB_ICONS: Record<DrawerTab, LucideIcon> = {
@@ -126,6 +131,8 @@ export function DrawerHost({ fileId }: { fileId: string }) {
       const params = new URLSearchParams(searchParams.toString());
       if (tab) params.set("drawer", tab);
       else params.delete("drawer");
+      // `?compare=1` is the Structure drawer's mode; it means nothing once that drawer is not open.
+      if (tab !== "structure") params.delete("compare");
       const query = params.toString();
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     },
@@ -334,34 +341,29 @@ export function DrawerHost({ fileId }: { fileId: string }) {
 }
 
 /** The placeholder bodies (D305): honest about what is and is not here yet. */
+// The Structure and Analysis bodies load only when their drawer opens: Structure pulls the Mol*
+// viewer and Analysis the plugin roster, and neither belongs in the bench's first paint (S4).
+const StructureDrawer = dynamic(() => import("./StructureDrawer"), { ssr: false, loading: DrawerLoading });
+const AnalysisDrawer = dynamic(() => import("./AnalysisDrawer"), { ssr: false, loading: DrawerLoading });
+
+function DrawerLoading() {
+  return (
+    <p role="status" className="text-sm text-muted">
+      Loading…
+    </p>
+  );
+}
+
 function DrawerBody({ tab, fileId }: { tab: DrawerTab; fileId: string }) {
-  const id = encodeURIComponent(fileId);
+  const conversionId = conversionIdFrom(usePathname());
   switch (tab) {
     case "structure":
-      return (
-        <div className="space-y-3 text-sm text-body">
-          <p>The structure viewer will move into this drawer. For now it has its own page.</p>
-          <Link href={`/f/${id}/structure`} className="text-accent-text underline underline-offset-2">
-            Open the structure viewer
-          </Link>
-        </div>
-      );
+      return <StructureDrawer fileId={fileId} conversionId={conversionId} />;
     case "analysis":
-      return (
-        <div className="space-y-3 text-sm text-body">
-          <p>Analysis will move into this drawer. For now it has its own page.</p>
-          <Link href={`/f/${id}/analysis`} className="text-accent-text underline underline-offset-2">
-            Open analysis
-          </Link>
-        </div>
-      );
+      return <AnalysisDrawer fileId={fileId} />;
     case "raw":
-      return <p className="text-sm text-body">The raw file view is not built yet.</p>;
+      return <RawDrawer fileId={fileId} />;
     case "provenance":
-      return (
-        <p className="text-sm text-body">
-          The provenance drawer is not built yet. Each conversion&apos;s provenance is in its report.
-        </p>
-      );
+      return <ProvenanceDrawer fileId={fileId} conversionId={conversionId} />;
   }
 }

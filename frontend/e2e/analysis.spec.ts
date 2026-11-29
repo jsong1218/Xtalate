@@ -20,7 +20,7 @@ test("the Analysis tab runs the composition plugin and renders results with hone
 }) => {
   const fileId = await uploadFixture(request, FIXTURES.noCellXyz);
 
-  await page.goto(`/f/${fileId}/analysis`);
+  await page.goto(`/f/${fileId}?drawer=analysis`);
   await expect(
     page.getByRole("heading", { name: "Analysis", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
