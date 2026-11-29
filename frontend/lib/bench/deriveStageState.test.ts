@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { deriveStageState, type JobInput, type StageInput } from "./deriveStageState";
+import { deriveStageState, recordedDecisions, type JobInput, type StageInput } from "./deriveStageState";
 import type { JobEnvelope } from "@/lib/api/queries";
 import { buildPreflightPreview } from "@/lib/preflight";
 import { writableTargets, type CapabilitiesMap } from "@/lib/capabilities/types";
-import type { ConversionReport, DiscoveryReport } from "@/lib/report/types";
+import type { ConversionRecord, ConversionReport, DiscoveryReport } from "@/lib/report/types";
 import capabilitiesFixture from "@/lib/capabilities/__fixtures__/capabilities.json";
 import extxyzDiscovery from "@/lib/discovery/__fixtures__/discovery.extxyz.json";
 import jobCompleted from "@/components/__fixtures__/job.completed.json";
@@ -12,6 +12,7 @@ import jobFailed from "@/components/__fixtures__/job.failed.json";
 import jobExpired from "@/components/__fixtures__/job.expired.json";
 import jobCancelled from "@/components/__fixtures__/job.cancelled.json";
 import refusedRecord from "@/components/__fixtures__/conversion.record.refused.json";
+import suppliedCellRecord from "@/components/__fixtures__/conversion.record.supplied-cell.json";
 
 /**
  * The ledger's derived state (redesign §5): one fixture per pipeline moment, and the stage that
@@ -117,5 +118,42 @@ describe("deriveStageState (redesign §5)", () => {
     expect(state.current).toBe(4);
     expect(state.stages[3].status).toBe("blocked");
     expect(state.stages[4].summary).toBe("No report yet");
+  });
+});
+
+describe("deriveStageState on the report route (pipeline bench S3, D307)", () => {
+  const record = suppliedCellRecord as unknown as ConversionRecord;
+
+  it("a loaded record opens stage 5 and fills stages 3 and 4 from what it recorded", () => {
+    const state = derive({ conversion: { status: "ready", record } });
+    expect(state.current).toBe(5);
+    expect(state.stages[2].summary).toBe(`To ${record.target.format_id}`);
+    expect(state.stages[3].summary).toBe("2 decisions recorded");
+    expect(state.stages[4].summary).toMatch(/^Converted: /);
+  });
+
+  it("a record whose upload has expired still opens: the source says so without blocking", () => {
+    const state = derive({ discovery: { status: "error", code: "NOT_FOUND" }, conversion: { status: "ready", record } });
+    expect(state.current).toBe(5);
+    expect(state.stages[0].summary).toBe("The source could not be read (NOT_FOUND)");
+    expect(state.stages[0].status).not.toBe("blocked");
+    expect(state.stages[4].status).toBe("current");
+  });
+
+  it("loading and unreachable records each say so on stage 5, never an invented outcome", () => {
+    expect(derive({ conversion: { status: "loading" } }).stages[4].summary).toBe("Loading this record…");
+    const missing = derive({ conversion: { status: "error", code: "NOT_FOUND" } });
+    expect(missing.stages[4].status).toBe("blocked");
+    expect(missing.stages[4].summary).toBe("This record could not be loaded (NOT_FOUND)");
+  });
+
+  it("recordedDecisions counts the Assumptions a conversion paused for, never the repairs", () => {
+    const report = structuredClone(record.conversion_report);
+    expect(recordedDecisions(report).map((a) => a.scenario)).toEqual(["frame_selection", "missing_lattice"]);
+    report.assumptions = [
+      ...report.assumptions,
+      { ...report.assumptions[0], id: "r1", scenario: "repair", choice: "wrap_into_cell" },
+    ];
+    expect(recordedDecisions(report)).toHaveLength(2);
   });
 });

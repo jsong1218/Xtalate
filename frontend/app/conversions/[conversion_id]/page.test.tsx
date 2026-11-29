@@ -97,12 +97,13 @@ describe(
     expect(heading).not.toHaveTextContent(/success|done!|complete!/i);
   });
 
-  it("renders both reports side by side on a wide screen and stacked on a narrow one", async () => {
+  it("stacks the two reports at every width, the outcome table at full width (D307)", async () => {
     renderWithRecord(lossyRecord);
     const columns = await screen.findByTestId("report-columns");
-    // One column by default (mobile), two from the `lg` breakpoint up.
+    // One column at every breakpoint: the four-column outcome table needs the width, and its
+    // Residual column already carries each field's measurement.
     expect(columns.className).toMatch(/grid-cols-1/);
-    expect(columns.className).toMatch(/lg:grid-cols-2/);
+    expect(columns.className).not.toMatch(/lg:grid-cols-2/);
     expect(screen.getByRole("heading", { name: /^conversion report$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^validation report$/i })).toBeInTheDocument();
   });

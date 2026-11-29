@@ -283,9 +283,12 @@
 }
 
 /*
- * Print (redesign §9): the shell hides (`print:hidden` on the Toolbar, rail, strip, drawers and
- * StatusBar — applied by the components), every stage expands, interactive controls disappear, and
- * colours print as shown. Stage panels opt into expansion with `data-print-expand`.
+ * Print (redesign §9): the shell hides (`print:!hidden` on the Toolbar, rail, drawers and StatusBar,
+ * `print:hidden` on the strip — applied by the components; the `!` beats the rail's `md:flex`), the
+ * centre column un-clips so a long record runs onto further pages, interactive controls and the
+ * structure viewers disappear, and colours print as shown. The report stage opts into expansion
+ * with `data-print-expand` and carries `data-surface="paper"`, so it prints in the light palette
+ * from a dark-mode screen (pipeline bench S3, D307).
  */
 @media print {
   html,

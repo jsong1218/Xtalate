@@ -64,7 +64,7 @@ export function WorkbenchLayout({ children }: { children: ReactNode }) {
     // longer clings to the bottom of the *viewport* the way a fixed h-screen would — it sits at
     // the bottom of the *document* instead. A true always-visible (sticky) status bar is left to
     // Task 11/13 once it has real content to justify the complexity.
-    <div className="grid min-h-screen grid-rows-[auto_1fr_auto]">
+    <div className="grid min-h-screen grid-rows-[auto_1fr_auto] print:block print:min-h-0">
       {/* Toolbar — row 1, full width. Toolbar renders its own `<header>` (the workbench's single
           `banner` landmark), painted with the workbench chrome tokens
           (`bg-wb-toolbar` / `border-wb-hairline`) directly — no extra chrome layered here. */}
@@ -73,7 +73,7 @@ export function WorkbenchLayout({ children }: { children: ReactNode }) {
       {/* Middle row: sources rail | center | drawers. */}
       {/* `min-w-0`: this is also a row of the root grid above (`grid-rows-[auto_1fr_auto]`) — see
           `StatusBar.tsx`'s footer for why every row needs this. */}
-      <div className="grid min-w-0 grid-cols-[auto_1fr_auto] overflow-hidden">
+      <div className="grid min-w-0 grid-cols-[auto_1fr_auto] overflow-hidden print:block print:overflow-visible">
         {/* Sources rail — middle-left, the real persistent SourceRail (Task 9). It used to be a
             reserved-but-empty placeholder column here while `app/f/[file_id]/layout.tsx` rendered
             its own per-file `<SourceRail fileId=.../>` inline; that duplicate has been removed
@@ -86,7 +86,7 @@ export function WorkbenchLayout({ children }: { children: ReactNode }) {
           id="main-content"
           tabIndex={-1}
           role="main"
-          className="overflow-y-auto focus:outline-none"
+          className="overflow-y-auto focus:outline-none print:overflow-visible"
         >
           <div className="mx-auto max-w-5xl px-4 py-8">{children}</div>
         </main>

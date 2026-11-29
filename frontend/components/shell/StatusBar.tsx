@@ -157,7 +157,7 @@ export function StatusBar() {
       // forces the *shared* grid column — and with it the toolbar and center above — wider than a
       // narrow phone's viewport. Zeroing it here is what lets the facts row's own truncation rules
       // actually take effect instead of being overruled by this ancestor.
-      className="flex h-8 min-w-0 items-center justify-between gap-4 border-t border-wb-hairline bg-wb-status px-4 text-xs text-muted"
+      className="flex h-8 min-w-0 items-center justify-between gap-4 border-t border-wb-hairline bg-wb-status px-4 text-xs text-muted print:!hidden"
     >
       <span className="sr-only">Status bar</span>
       {fileId ? (

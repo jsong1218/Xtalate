@@ -12,6 +12,7 @@ import { useConversionGeometry } from "@/lib/geometry/useGeometry";
 import { BackLink } from "@/components/shell/BackLink";
 import { ConversionReportPanel } from "@/components/report/ConversionReportPanel";
 import { RefusalPanel } from "@/components/report/RefusalPanel";
+import { ReportHeadline } from "@/components/report/ReportHeadline";
 import { SummaryChips } from "@/components/report/SummaryChips";
 import { ValidationReportPanel } from "@/components/report/ValidationReportPanel";
 import { conversionQuery, queryKeys, submitRevalidate } from "@/lib/api/queries";
@@ -40,49 +41,11 @@ import type {
  * component the job surface uses, because a refusal is a considered outcome with a record, not an
  * error.
  *
- * The workspace Report tab (`/f/[file_id]/report/[cid]`) renders this in-workspace (the rail +
- * tabs navigate); the legacy `/conversions/[id]` route renders it standalone for a shared link
+ * The report route (`/f/[file_id]/report/[cid]`) renders this as the bench's stage 5 (pipeline
+ * bench S3, D307): on the paper surface, its headline an `<h2>` under the bench's filename `<h1>`;
+ * the legacy `/conversions/[id]` route renders it standalone for a shared link
  * whose source upload is no longer live (the record carries no `file_id`, Part 6 §4.4).
  */
-
-function outcomeHeadline(record: ConversionRecordModel): string {
-  const report = record.conversion_report;
-  if (report.status === "refused") return "Refused — no file was written";
-
-  const removed = report.removed.length;
-  const assumptions = report.assumptions.length;
-  const parts: string[] = [];
-  if (removed > 0) parts.push(`${removed} field${removed === 1 ? "" : "s"} removed`);
-  if (assumptions > 0) {
-    parts.push(`${assumptions} assumption${assumptions === 1 ? "" : "s"} recorded`);
-  }
-  // Nothing lost and nothing assumed is the only case that may be stated plainly as complete.
-  if (parts.length === 0) return "Converted — nothing was lost or assumed";
-  return `Converted — ${parts.join(", ")}`;
-}
-
-/** The validation line beside the headline: what was *verified*, or plainly that nothing was. */
-function validationHeadline(record: ConversionRecordModel): string {
-  const validation = record.validation_report;
-  if (record.conversion_report.status === "refused") {
-    return "No validation: nothing was written, so there was nothing to check.";
-  }
-  if (validation === null) return "Validation has not been recorded for this conversion.";
-  const failed = validation.checks.filter((c) => c.status === "fail").length;
-  const warned = validation.checks.filter((c) => c.status === "warn").length;
-  const skipped = validation.checks.filter((c) => c.status === "skipped").length;
-  const detail = [
-    failed > 0 ? `${failed} failed` : null,
-    warned > 0 ? `${warned} warned` : null,
-    skipped > 0 ? `${skipped} skipped` : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  const total = validation.checks.length;
-  return detail
-    ? `Validation ${validation.status}: ${total} checks — ${detail}.`
-    : `Validation ${validation.status}: all ${total} checks passed.`;
-}
 
 export function ConversionRecord({
   conversionId,
@@ -159,21 +122,18 @@ export function ConversionRecord({
     : { href: "/history", label: "History" };
 
   return (
-    <div className="space-y-6">
+    // On the bench this is stage 5's body, set on the paper surface: the light palette whatever the
+    // theme, so a printed or exported record reads the same in every lab (redesign §9, D-B7).
+    <div
+      className={inWorkspace ? "space-y-6 rounded-lg bg-surface p-4 text-body sm:p-6" : "space-y-6"}
+      data-surface={inWorkspace ? "paper" : undefined}
+      data-print-expand={inWorkspace ? "" : undefined}
+      data-testid="conversion-record"
+    >
       {!inWorkspace ? <BackLink href={back.href} label={back.label} /> : null}
-      {/* 1. Outcome header — quantitative, never celebratory. */}
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-strong">
-          {outcomeHeadline(record)}
-        </h1>
-        <p className="text-sm text-body">
-          <span className="font-medium">{record.source.filename ?? "source"}</span>{" "}
-          <span className="text-faint">({record.source.format_id})</span>
-          <span aria-hidden="true"> → </span>
-          <span className="text-faint">({record.target.format_id})</span>
-        </p>
-        <p className="text-sm text-body">{validationHeadline(record)}</p>
-      </header>
+      {/* 1. Outcome header — quantitative, never celebratory. On the bench the page's h1 is the
+          filename, so the headline steps down to an h2 in the editorial serif (D307). */}
+      <ReportHeadline record={record} level={inWorkspace ? 2 : 1} />
 
       {/* 2. Summary chips — the loss summary, above the download by law (see the docstring). */}
       {refused ? null : (
@@ -194,8 +154,11 @@ export function ConversionRecord({
       {/* 3. Download — structurally below the summary a reader has just passed. */}
       <DownloadPanel record={record} />
 
-      {/* 4. The two reports: side by side on a wide screen, stacked on a narrow one. */}
-      <div data-testid="report-columns" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* 4. The two reports, stacked: the outcome table needs the full width for its four columns
+          (pipeline bench S3, D307), and its Residual column already carries the validation
+          measurement per field, so the Validation Report below is the full table, not the only
+          place a residual is read. */}
+      <div data-testid="report-columns" className="grid grid-cols-1 gap-6">
         {/* The permalink for Copy-link (UI redesign S3, D245): the workspace URL when the source
             file is known, else the durable legacy record URL — both resolve forever. */}
         <ConversionReportPanel
@@ -203,6 +166,7 @@ export function ConversionRecord({
           permalink={
             fileId ? `/f/${fileId}/report/${conversionId}` : `/conversions/${conversionId}`
           }
+          validation={record.validation_report}
         />
         {record.validation_report ? (
           <ValidationReportPanel report={record.validation_report} />
@@ -224,7 +188,7 @@ export function ConversionRecord({
       {/* The Structure / Compare viewer tabs (M60-S1 + M62-S1, Part 7 §6). A **refused**
           conversion has no output bytes, so no viewer — the RefusalPanel above is the substance. */}
       {refused ? null : (
-        <section aria-label="Structure and Compare">
+        <section aria-label="Structure and Compare" className="print:hidden">
           <div
             role="tablist"
             aria-label="Structure and Compare"
@@ -285,7 +249,7 @@ export function ConversionRecord({
 
       {/* Re-validate: appends, never replaces (Part 6 §2), and works after the bytes are gone. */}
       {record.validation_report ? (
-        <section aria-label="Re-validate" className="space-y-2">
+        <section aria-label="Re-validate" className="space-y-2 print:hidden">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-sm text-body">
               <span>Tolerance profile</span>
@@ -320,7 +284,7 @@ export function ConversionRecord({
       {/* 5. Provenance — the citable facts. */}
       <Provenance record={record} />
 
-      <nav className="flex flex-wrap gap-4 text-sm">
+      <nav className="flex flex-wrap gap-4 text-sm print:hidden">
         <Link
           href={fileId ? `/f/${fileId}?stage=3` : "/"}
           className="text-muted underline"

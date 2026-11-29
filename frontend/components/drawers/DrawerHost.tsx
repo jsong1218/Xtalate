@@ -223,7 +223,7 @@ export function DrawerHost({ fileId }: { fileId: string }) {
   const label = openTab ? drawerLabel(openTab) : "";
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="flex h-full min-h-0 print:!hidden">
       {openTab && isDesktop ? (
         <aside
           id={PANEL_ID}

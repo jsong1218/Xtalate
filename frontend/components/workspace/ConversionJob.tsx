@@ -11,6 +11,8 @@ import { RefusalPanel } from "@/components/report/RefusalPanel";
 import { buttonClasses } from "@/components/ui/Button";
 import { cancelJob, isTerminalJobState, jobQuery, queryKeys } from "@/lib/api/queries";
 import { toErrorEnvelope } from "@/lib/api/useInspection";
+import { recordedDecisions } from "@/lib/bench/deriveStageState";
+import { labelForChoice, labelForScenario } from "@/lib/mapping";
 import { useCompletionSignal } from "@/lib/notify/useCompletionSignal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
@@ -37,7 +39,9 @@ import type {
  *  - `failed` / `expired` / `cancelled` — each a named, honest card.
  *
  * The file bench (`/f/[file_id]?job=…`) mounts this inside its decision and report stages (no
- * back link, no page heading: `embedded`); the legacy `/convert/[job_id]` route renders it standalone for a
+ * back link, no page heading: `embedded`), one `part` per stage (pipeline bench S3, D307): stage 4
+ * gets the live phase, the decision cards and the cancel; stage 5 gets the outcome cards. The
+ * legacy `/convert/[job_id]` route renders it standalone for a
  * shared job link that carries no file context (the job envelope carries no `file_id` on the wire,
  * Part 6 §3.2).
  */
@@ -83,6 +87,7 @@ export function ConversionJob({
   fileId,
   back,
   embedded = false,
+  part,
 }: {
   jobId: string;
   /** The file this job belongs to, when known; the job envelope carries no `file_id` (Part 6 §3.2). */
@@ -92,6 +97,8 @@ export function ConversionJob({
   /** Mounted inside a bench stage (pipeline bench S2, D306): the stage header names the surface and
    * the bench's own `<h1>` is the filename, so the job renders without a page heading. */
   embedded?: boolean;
+  /** Which stage's share to render on the bench; omitted, the standalone route renders both. */
+  part?: "decisions" | "report";
 }) {
   const queryClient = useQueryClient();
 
@@ -104,7 +111,9 @@ export function ConversionJob({
   // job makes the non-terminal → terminal transition, honoring the persisted mute toggle. It fires
   // only for a job the user launched (armed by the Convert submit and consumed here), so a refresh
   // of — or a shared link to — an already-finished job stays silent.
-  useCompletionSignal(job.data?.state, jobId);
+  // On the bench the signal is the bench's (it outlives the stage that is open), so an embedded
+  // part watches nothing: an `undefined` state is never a terminal transition.
+  useCompletionSignal(embedded ? undefined : job.data?.state, jobId);
 
   async function handleCancel() {
     setCancelError(null);
@@ -157,6 +166,8 @@ export function ConversionJob({
     conversion_report?: ConversionReport;
   } | null;
   const report = result?.conversion_report;
+  const showDecisions = part !== "report";
+  const showReport = part !== "decisions";
 
   return (
     <div className="space-y-6">
@@ -172,9 +183,23 @@ export function ConversionJob({
         </header>
       )}
 
-      {state === "queued" || state === "running" ? <JobPhase envelope={envelope} /> : null}
+      {showDecisions && (state === "queued" || state === "running") ? (
+        <JobPhase envelope={envelope} />
+      ) : null}
 
-      {state === "awaiting_recovery" && envelope.awaiting_recovery ? (
+      {part === "decisions" && terminal ? (
+        <RecordedDecisions report={batch ? null : report ?? null} state={state} />
+      ) : null}
+
+      {part === "report" && !terminal ? (
+        <p className="text-sm text-muted" role="status">
+          {state === "awaiting_recovery"
+            ? "The report opens here once the decisions in stage 4 are made."
+            : "The report opens here when the conversion finishes."}
+        </p>
+      ) : null}
+
+      {showDecisions && state === "awaiting_recovery" && envelope.awaiting_recovery ? (
         <RecoveryStep
           block={envelope.awaiting_recovery as unknown as AwaitingRecoveryBlock}
           jobId={envelope.job_id}
@@ -186,7 +211,7 @@ export function ConversionJob({
         />
       ) : null}
 
-      {batch && state === "awaiting_recovery" ? (
+      {showDecisions && batch && state === "awaiting_recovery" ? (
         <Card title="Waiting on a decision">
           <p className="text-sm text-body">
             This batch made no choice for any file — each decision belongs to the conversion it
@@ -216,7 +241,7 @@ export function ConversionJob({
         </Card>
       ) : null}
 
-      {batch && state === "completed" && batchResult ? (
+      {showReport && batch && state === "completed" && batchResult ? (
         <div className="space-y-4">
           <Card title="Batch result">
             <p className="text-sm text-body">
@@ -272,7 +297,7 @@ export function ConversionJob({
         </div>
       ) : null}
 
-      {state === "completed" && report ? (
+      {showReport && state === "completed" && report ? (
         <div className="space-y-4">
           {report.status === "refused" ? (
             <RefusalPanel report={report} />
@@ -290,7 +315,7 @@ export function ConversionJob({
         </div>
       ) : null}
 
-      {state === "failed" ? (
+      {showReport && state === "failed" ? (
         <div className="space-y-3">
           <ErrorEnvelope
             envelope={toErrorEnvelope(envelope.error, "JOB_FAILED", "This conversion failed.")}
@@ -299,7 +324,7 @@ export function ConversionJob({
         </div>
       ) : null}
 
-      {!batch && state === "expired" ? (
+      {showReport && !batch && state === "expired" ? (
         <div className="space-y-3">
           <Card title="Refused — no recovery choice was made" tone="fail">
             <p className="text-sm text-strong">
@@ -325,7 +350,7 @@ export function ConversionJob({
         </div>
       ) : null}
 
-      {batch && state === "cancelled" ? (
+      {showReport && batch && state === "cancelled" ? (
         <div className="space-y-3">
           <Card title="Cancelled">
             <p className="text-sm text-strong">
@@ -338,7 +363,7 @@ export function ConversionJob({
         </div>
       ) : null}
 
-      {!batch && state === "cancelled" ? (
+      {showReport && !batch && state === "cancelled" ? (
         <div className="space-y-3">
           <Card title="Cancelled">
             <p className="text-sm text-strong">
@@ -350,7 +375,7 @@ export function ConversionJob({
         </div>
       ) : null}
 
-      {terminal && state !== "completed" && !["failed", "expired", "cancelled"].includes(state) ? (
+      {showReport && terminal && state !== "completed" && !["failed", "expired", "cancelled"].includes(state) ? (
         <Card title={`Job ${state}`}>
           <p className="text-sm text-body">
             The service reported this job as <code className="font-mono">{state}</code>.
@@ -358,13 +383,13 @@ export function ConversionJob({
         </Card>
       ) : null}
 
-      {!batch && state === "completed" && !report ? (
+      {showReport && !batch && state === "completed" && !report ? (
         <Card title="Completed">
           <p className="text-sm text-body">This job completed but carried no conversion report.</p>
         </Card>
       ) : null}
 
-      {!terminal && state !== "awaiting_recovery" ? (
+      {showDecisions && !terminal && state !== "awaiting_recovery" ? (
         <div className="space-y-2">
           <button
             type="button"
@@ -383,5 +408,46 @@ export function ConversionJob({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Stage 4 once the job is over: the decisions the conversion recorded, by scenario and choice. The
+ * engine's full sentence for each is the Assumption row in stage 5's report; this names what was
+ * decided so the stage reads complete without repeating it.
+ */
+/** Stage 4 once the conversion has ended: the decisions it recorded, read back (pipeline bench S3, D307). */
+export function RecordedDecisions({ report, state }: { report: ConversionReport | null; state: string }) {
+  if (state === "expired") {
+    return (
+      <p className="text-sm text-body">
+        No recovery choice was made before the window closed, so the conversion was refused. Nothing
+        was chosen on your behalf.
+      </p>
+    );
+  }
+  if (!report) {
+    return <p className="text-sm text-muted">No decision was recorded for this conversion.</p>;
+  }
+  const decisions = recordedDecisions(report);
+  if (decisions.length === 0) {
+    return (
+      <p className="text-sm text-muted" data-testid="no-decision-needed">
+        No decision needed: everything this target requires was already in the source.
+      </p>
+    );
+  }
+  return (
+    <ul className="space-y-2" data-testid="recorded-decisions">
+      {decisions.map((a) => (
+        <li key={a.id} className="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span className="font-medium text-strong">{labelForScenario(a.scenario).label}</span>
+          <span className="text-muted">{labelForChoice(a.scenario, a.choice).label}</span>
+          <code className="rounded bg-cb-assumption-bg px-1 py-0.5 font-mono text-xs text-cb-assumption">
+            {a.choice}
+          </code>
+        </li>
+      ))}
+    </ul>
   );
 }

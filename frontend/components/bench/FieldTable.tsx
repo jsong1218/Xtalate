@@ -1,21 +1,42 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { LossTag } from "@/components/loss/icons";
+import { DataValue } from "@/components/ui/DataValue";
 import { Table, Td, Th } from "@/components/ui/Table";
+import { labelForPath, labelForScenario } from "@/lib/mapping";
 import {
+  canonicalCategory,
+  categoryLabel,
   DEFAULT_GROUPING_MODE,
   GROUPING_MODE_LABELS,
+  groupByKey,
   loadGroupingMode,
   saveGroupingMode,
+  shouldCollapse,
   type GroupingMode,
+  type ReportFilter,
+  type ReportRow,
 } from "@/lib/report/grouping";
 import {
   FATE_KIND,
   FATE_LABELS,
+  groupOutcomeRows,
   groupPredictionRows,
+  OUTCOME_KIND,
+  OUTCOME_TAG,
+  residualsFor,
   type PredictionRow,
 } from "@/lib/report/fieldTable";
+import type {
+  Assumption,
+  ConversionReport,
+  PreservedEntry,
+  RemovedEntry,
+  ReportWarning,
+  SuppliedEntry,
+  ValidationReport,
+} from "@/lib/report/types";
 
 /**
  * The bench's field table (pipeline bench S2, D306; redesign §5, D-B3).
@@ -26,7 +47,10 @@ import {
  * for stage 5. The reader can order the rows outcome-first or by schema category; the choice is
  * remembered in this browser and shared with the report.
  *
- * It is a prediction, and it says so in its caption: the conversion returns the binding report.
+ * The prediction says so in its caption: the conversion returns the binding report. The outcome
+ * mode is that binding report, one row per entry, with the validation residual beside the field it
+ * measured. Its ordering and filter are owned by the report toolbar above it, so the table carries
+ * no toggle of its own in that mode.
  */
 
 const MODES: GroupingMode[] = ["outcome", "category"];
@@ -61,14 +85,33 @@ function FieldCell({ row }: { row: PredictionRow }) {
   );
 }
 
-export function FieldTable({
+export type FieldTableProps =
+  | {
+      mode: "prediction";
+      rows: PredictionRow[];
+      /** The target the prediction is for, named in the caption. */
+      targetName: string;
+    }
+  | {
+      mode: "outcome";
+      report: ConversionReport;
+      rows: ReportRow[];
+      validation?: ValidationReport | null;
+      order: GroupingMode;
+      filter: ReportFilter;
+    };
+
+export function FieldTable(props: FieldTableProps) {
+  return props.mode === "prediction" ? <PredictionTable {...props} /> : <OutcomeTable {...props} />;
+}
+
+function PredictionTable({
   mode,
   rows,
   targetName,
 }: {
   mode: "prediction";
   rows: PredictionRow[];
-  /** The target the prediction is for, named in the caption. */
   targetName: string;
 }) {
   // Start on the default so the server render matches; the stored choice applies after mount.
@@ -141,6 +184,337 @@ export function FieldTable({
           </tbody>
         </Table>
       )}
+    </div>
+  );
+}
+
+// --- Outcome mode (pipeline bench S3, D307) ------------------------------------------------------
+
+const COLS = 4;
+
+/** The outcome group's left accent, bound to the `--cb-*` loss palette. */
+const GROUP_TINT: Record<string, string> = {
+  assumed: "border-cb-assumption",
+  lost: "border-cb-removed",
+  warned: "border-cb-warning",
+  kept: "border-cb-preserve",
+};
+
+function PathCell({ code, label }: { code: ReactNode; label: string }) {
+  return (
+    <Td>
+      <span className="block break-all font-mono text-xs text-strong">{code}</span>
+      <span className="block text-xs text-muted">{label}</span>
+    </Td>
+  );
+}
+
+function WarningCode({ code, source }: { code: string; source: string }) {
+  return (
+    <code className="rounded bg-cb-warning-bg px-1.5 py-0.5 text-xs text-cb-warning" title={`source: ${source}`}>
+      {code}
+    </code>
+  );
+}
+
+function SuppliedList({ entries }: { entries: SuppliedEntry[] }) {
+  if (entries.length === 0) return null;
+  return (
+    <ul className="mt-1 space-y-0.5">
+      {entries.map((entry) => (
+        <li key={entry.path} data-testid="supplied-row" className="text-sm text-muted">
+          <span className="text-cb-assumption">+ </span>
+          {labelForPath(entry.path).label}
+          {entry.detail ? <span className="text-faint"> — {entry.detail}</span> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ResidualCell({ path, validation }: { path: string | null; validation?: ValidationReport | null }) {
+  const residuals = residualsFor(path, validation);
+  if (residuals.length === 0) {
+    return (
+      <Td numeric className="text-faint">
+        <span aria-label="No residual measured">—</span>
+      </Td>
+    );
+  }
+  return (
+    <Td numeric>
+      {residuals.map((r) => (
+        <span
+          key={r.checkId}
+          title={r.checkId}
+          className={`block whitespace-nowrap ${r.status === "fail" ? "text-cb-fail" : r.status === "warn" ? "text-cb-warning" : ""}`}
+        >
+          {r.text}
+        </span>
+      ))}
+    </Td>
+  );
+}
+
+/** Shared row chrome: the j/k target (`data-report-row`, focusable but not in the Tab order). */
+function OutcomeTr({ id, testId, children }: { id?: string; testId: string; children: ReactNode }) {
+  return (
+    <tr
+      id={id}
+      data-testid={testId}
+      data-report-row
+      tabIndex={-1}
+      className="scroll-mt-24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+    >
+      {children}
+    </tr>
+  );
+}
+
+function OutcomeRow({
+  row,
+  report,
+  validation,
+  showCode = true,
+}: {
+  row: ReportRow;
+  report: ConversionReport;
+  validation?: ValidationReport | null;
+  showCode?: boolean;
+}) {
+  const tag = (
+    <Td>
+      <LossTag kind={OUTCOME_KIND[row.outcome]}>{OUTCOME_TAG[row.outcome]}</LossTag>
+    </Td>
+  );
+  switch (row.kind) {
+    case "preserved": {
+      const entry = row.entry as PreservedEntry;
+      return (
+        <OutcomeTr testId="preserved-row">
+          <PathCell code={entry.path} label={labelForPath(entry.path).label} />
+          {tag}
+          <Td>{entry.detail ? <DataValue>{entry.detail}</DataValue> : <span className="text-faint">—</span>}</Td>
+          <ResidualCell path={entry.path} validation={validation} />
+        </OutcomeTr>
+      );
+    }
+    case "removed": {
+      const entry = row.entry as RemovedEntry;
+      return (
+        <OutcomeTr testId="removed-row">
+          <PathCell code={entry.path} label={labelForPath(entry.path).label} />
+          {tag}
+          <Td>
+            {/* The engine's reason, verbatim. */}
+            <p className="text-sm text-body">{entry.reason}</p>
+            {entry.detail ? (
+              <div className="text-sm">
+                <DataValue>{entry.detail}</DataValue>
+              </div>
+            ) : null}
+          </Td>
+          <ResidualCell path={entry.path} validation={validation} />
+        </OutcomeTr>
+      );
+    }
+    case "warned": {
+      const entry = row.entry as ReportWarning;
+      return (
+        <OutcomeTr testId="warning-row">
+          <Td>
+            {showCode ? <WarningCode code={entry.code} source={entry.source} /> : <span className="text-faint">″</span>}
+          </Td>
+          {tag}
+          <Td className="text-strong">{entry.message}</Td>
+          <ResidualCell path={null} validation={validation} />
+        </OutcomeTr>
+      );
+    }
+    case "assumed": {
+      if (!("scenario" in row.entry)) {
+        // An orphaned supplied entry: its `from_assumption` matches nothing, yet it still renders.
+        const entry = row.entry as SuppliedEntry;
+        return (
+          <OutcomeTr testId="assumption-row">
+            <PathCell code={entry.path} label="Supplied field" />
+            {tag}
+            <Td>
+              <p className="text-sm text-body">Recorded without a matching assumption entry in this report.</p>
+              <SuppliedList entries={[entry]} />
+            </Td>
+            <ResidualCell path={entry.path} validation={validation} />
+          </OutcomeTr>
+        );
+      }
+      const entry = row.entry as Assumption;
+      // A repair is a value transformed on request, not a fabricated one: the ⟳ mark, never ◆ (D257).
+      const isRepair = entry.scenario === "repair";
+      const supplied = report.supplied.filter((s) => s.from_assumption === entry.id);
+      return (
+        <OutcomeTr id={`assumption-${entry.id}`} testId={isRepair ? "repair-row" : "assumption-row"}>
+          <PathCell
+            code={entry.scenario}
+            label={isRepair ? "Modified on request" : labelForScenario(entry.scenario).label}
+          />
+          <Td>
+            {isRepair ? (
+              <LossTag kind="repair">Modified on request</LossTag>
+            ) : (
+              <LossTag kind="assumption">{OUTCOME_TAG.assumed}</LossTag>
+            )}
+          </Td>
+          <Td>
+            <code
+              className={`rounded px-1 py-0.5 text-xs ${
+                isRepair ? "bg-cb-repair-bg text-cb-repair" : "bg-cb-assumption-bg text-cb-assumption"
+              }`}
+            >
+              {entry.choice}
+            </code>
+            <p className="mt-1 text-sm text-body">{entry.description}</p>
+            <SuppliedList entries={supplied} />
+          </Td>
+          <ResidualCell path={supplied[0]?.path ?? null} validation={validation} />
+        </OutcomeTr>
+      );
+    }
+  }
+}
+
+function SubgroupRow({ label, count }: { label: ReactNode; count: number }) {
+  return (
+    <tr data-testid="report-subgroup">
+      <td colSpan={COLS} className="border-b border-line-soft bg-raised px-2 py-1 text-xs font-medium text-body">
+        <span className="inline-flex flex-wrap items-center gap-2">
+          {label}
+          <span className="font-normal text-faint">({count})</span>
+        </span>
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * One outcome group's body. A repeated warning code (the trajectory flood) or a repeated removed
+ * category gets a sub-header row so the run reads as one thing; every row is still a row.
+ */
+function GroupRows({
+  groupKey,
+  rows,
+  report,
+  validation,
+  order,
+}: {
+  groupKey: string;
+  rows: ReportRow[];
+  report: ConversionReport;
+  validation?: ValidationReport | null;
+  order: GroupingMode;
+}) {
+  if (order === "outcome" && (groupKey === "warned" || groupKey === "lost")) {
+    const keyOf =
+      groupKey === "warned"
+        ? (r: ReportRow) => (r.entry as ReportWarning).code
+        : (r: ReportRow) => canonicalCategory((r.entry as RemovedEntry).path);
+    const subgroups = groupByKey(rows, keyOf);
+    if (shouldCollapse(subgroups)) {
+      return (
+        <>
+          {subgroups.map((sub) => (
+            <Fragment key={sub.key}>
+              <SubgroupRow
+                count={sub.items.length}
+                label={
+                  groupKey === "warned" ? (
+                    <WarningCode code={sub.key} source={(sub.items[0].entry as ReportWarning).source} />
+                  ) : (
+                    <span className="text-strong">{categoryLabel(sub.key)}</span>
+                  )
+                }
+              />
+              {sub.items.map((row) => (
+                <OutcomeRow
+                  key={row.id}
+                  row={row}
+                  report={report}
+                  validation={validation}
+                  showCode={groupKey !== "warned"}
+                />
+              ))}
+            </Fragment>
+          ))}
+        </>
+      );
+    }
+  }
+  return (
+    <>
+      {rows.map((row) => (
+        <OutcomeRow key={row.id} row={row} report={report} validation={validation} />
+      ))}
+    </>
+  );
+}
+
+function OutcomeTable({
+  report,
+  rows,
+  validation,
+  order,
+  filter,
+}: {
+  mode: "outcome";
+  report: ConversionReport;
+  rows: ReportRow[];
+  validation?: ValidationReport | null;
+  order: GroupingMode;
+  filter: ReportFilter;
+}) {
+  const groups = groupOutcomeRows(rows, order, filter);
+  if (groups.length === 0) {
+    return <p className="text-sm text-faint">No rows match this filter.</p>;
+  }
+  return (
+    <div className="-mx-2 overflow-x-auto" data-testid="outcome-table">
+      <Table caption={`Conversion outcome, ${report.source.format_id} to ${report.target.format_id}`}>
+        <thead>
+          <tr>
+            <Th>Field</Th>
+            <Th>Outcome</Th>
+            <Th>Detail</Th>
+            <Th numeric>Residual</Th>
+          </tr>
+        </thead>
+        {groups.map((group) => {
+          const headingId = `report-section-${order}-${group.key}`;
+          return (
+            <tbody
+              key={group.key}
+              aria-labelledby={headingId}
+              data-testid={order === "outcome" ? `report-section-${group.key}` : `report-section-category-${group.key}`}
+            >
+              <tr>
+                <td
+                  colSpan={COLS}
+                  className={`border-b border-l-2 border-b-line bg-well px-2 py-1.5 ${GROUP_TINT[group.key] ?? "border-l-line"}`}
+                >
+                  <h3 id={headingId} className="text-sm font-semibold text-strong">
+                    {group.heading} <span className="font-normal text-faint">({group.rows.length})</span>
+                  </h3>
+                </td>
+              </tr>
+              <GroupRows
+                groupKey={group.key}
+                rows={group.rows}
+                report={report}
+                validation={validation}
+                order={order}
+              />
+            </tbody>
+          );
+        })}
+      </Table>
     </div>
   );
 }

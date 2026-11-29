@@ -182,7 +182,7 @@ export function SourceRail({
         aria-label="Sources"
         className={`${
           mobileOpen ? "flex fixed inset-y-0 left-0 z-40 w-64 shadow-xl" : "hidden"
-        } shrink-0 flex-col border-r border-wb-hairline bg-wb-rail md:static md:z-auto md:flex md:shadow-none ${
+        } shrink-0 flex-col border-r border-wb-hairline bg-wb-rail print:!hidden md:static md:z-auto md:flex md:shadow-none ${
           collapsed ? "md:w-12" : "md:w-56"
         }`}
       >

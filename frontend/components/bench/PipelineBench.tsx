@@ -6,12 +6,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorEnvelope } from "@/components/ErrorEnvelope";
 import type { RepairDraft } from "@/components/repair/RepairPicker";
-import { ConversionJob } from "@/components/workspace/ConversionJob";
+import { ConversionJob, RecordedDecisions } from "@/components/workspace/ConversionJob";
+import { ConversionRecord } from "@/components/workspace/ConversionRecord";
 import { apiClient } from "@/lib/api/client";
-import { capabilitiesQuery, jobQuery } from "@/lib/api/queries";
+import { capabilitiesQuery, conversionQuery, jobQuery } from "@/lib/api/queries";
 import { toErrorEnvelope, useInspection } from "@/lib/api/useInspection";
 import {
   deriveStageState,
+  type ConversionInput,
   type DiscoveryInput,
   type JobInput,
   type StageId,
@@ -19,9 +21,10 @@ import {
 import { benchHref, expandedStage, useBenchUrl } from "@/lib/bench/urlState";
 import { writableTargets, type CapabilitiesMap } from "@/lib/capabilities/types";
 import { armCompletionSignal } from "@/lib/notify/completionSignal";
+import { useCompletionSignal } from "@/lib/notify/useCompletionSignal";
 import { buildPreflightPreview } from "@/lib/preflight";
 import { pushRecent } from "@/lib/prefs/recents";
-import type { ErrorEnvelope as ErrorEnvelopeModel } from "@/lib/report/types";
+import type { ConversionRecord as ConversionRecordModel, ErrorEnvelope as ErrorEnvelopeModel } from "@/lib/report/types";
 import { ContentsStage } from "./ContentsStage";
 import { SourceStage } from "./SourceStage";
 import { stageDomId } from "./Stage";
@@ -39,11 +42,13 @@ import { TargetStage, type Selection } from "./TargetStage";
  * the repair cards. `?stage=` picks the expanded row; it never moves the pipeline.
  *
  * Submitting a conversion pushes `?job=` (a real navigation, so Back returns to the choice), which
- * clears any `stage` override and lets the derived current stage open. Until S3 lands the decision
- * and report bodies, stages 4 and 5 both mount the existing live conversion surface; only one row
- * is ever open, so it renders once.
+ * clears any `stage` override and lets the derived current stage open. Stage 4 shows the job's
+ * decisions (the recovery cards while it is paused, the recorded choices once it has ended) and
+ * stage 5 its report (S3, D307). The report route (`/f/[file_id]/report/[cid]`) mounts the same
+ * bench with a `conversionId`: the durable record then drives stages 3 to 5, and stage 5 is the
+ * record itself, on the paper surface.
  */
-export function PipelineBench({ fileId }: { fileId: string }) {
+export function PipelineBench({ fileId, conversionId }: { fileId: string; conversionId?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const url = useBenchUrl();
@@ -59,7 +64,12 @@ export function PipelineBench({ fileId }: { fileId: string }) {
     () => (capabilities.data ? writableTargets(capabilities.data as CapabilitiesMap) : []),
     [capabilities.data],
   );
-  const job = useQuery({ ...jobQuery(url.job ?? ""), enabled: url.job !== null });
+  const job = useQuery({ ...jobQuery(url.job ?? ""), enabled: url.job !== null && !conversionId });
+  const conversion = useQuery({ ...conversionQuery(conversionId ?? ""), enabled: Boolean(conversionId) });
+  const record = conversion.data as ConversionRecordModel | undefined;
+  // The chime belongs to the bench, which outlives the stage rows: a job finishing while stage 4 or
+  // 5 is collapsed still signals (v1.1 M39-S4, C1). Embedded ConversionJob bodies never fire it.
+  useCompletionSignal(job.data?.state, url.job ?? "");
 
   const report = inspection.status === "ready" ? inspection.report : null;
   const selectedTarget = selection ? targets.find((t) => t.format_id === selection.target) ?? null : null;
@@ -82,7 +92,14 @@ export function PipelineBench({ fileId }: { fileId: string }) {
         : job.isError
           ? { status: "error" }
           : { status: "loading" };
-  const bench = deriveStageState({ discovery: discoveryInput, preflight, job: jobInput });
+  const conversionInput: ConversionInput = !conversionId
+    ? { status: "none" }
+    : record
+      ? { status: "ready", record }
+      : conversion.isError
+        ? { status: "error", code: toErrorEnvelope(conversion.error, "NETWORK_ERROR", "").error.code }
+        : { status: "loading" };
+  const bench = deriveStageState({ discovery: discoveryInput, preflight, job: jobInput, conversion: conversionInput });
   const expanded = expandedStage(url.stage, bench.current);
 
   // Record this file as a recent (UI redesign S4, D246): the recents strip and the command palette
@@ -165,6 +182,20 @@ export function PipelineBench({ fileId }: { fileId: string }) {
       }
       return <SourceStage report={report} override={override} onOverride={setOverride} />;
     }
+    // On the report route stages 4 and 5 read from the durable record, not the upload: a record
+    // whose upload has expired still opens in full (reports outlive bytes, Part 6 §4.4).
+    if (conversionId && (id === 4 || id === 5)) {
+      if (id === 4) {
+        return record ? (
+          <RecordedDecisions report={record.conversion_report} state="completed" />
+        ) : (
+          <p className="text-sm text-muted" role="status">
+            Loading the decisions this conversion recorded.
+          </p>
+        );
+      }
+      return <ConversionRecord conversionId={conversionId} fileId={fileId} inWorkspace />;
+    }
     if (!report) {
       return <p className="text-sm text-muted">This stage opens once the file has been read.</p>;
     }
@@ -199,14 +230,14 @@ export function PipelineBench({ fileId }: { fileId: string }) {
         </p>
       );
     }
-    return <ConversionJob jobId={url.job} fileId={fileId} embedded />;
+    return <ConversionJob jobId={url.job} fileId={fileId} embedded part={id === 4 ? "decisions" : "report"} />;
   }
 
   return (
     <div className="space-y-6">
       <header className="space-y-1">
         <h1 className="break-all text-2xl font-semibold tracking-tight">
-          {report?.file.filename ?? "This file"}
+          {report?.file.filename ?? record?.conversion_report.source.filename ?? "This file"}
         </h1>
       </header>
       <StageStrip stages={bench.stages} current={bench.current} expanded={expanded} onSelect={jumpTo} />

@@ -4,8 +4,8 @@ import happyRecord from "../components/__fixtures__/conversion.record.json";
 
 /**
  * Responsive pass (MASTER_SPEC Part 7 §2.5, §5; slice M30-S2). Two things the spec calls out: the
- * record's Conversion and Validation panels sit **side by side on a wide screen and stacked on a
- * narrow one**, and dense content (the inventory table) must not force the page to scroll sideways on
+ * record's Conversion and Validation panels stack (on every width since pipeline bench S3, D307),
+ * and dense content (the inventory table) must not force the page to scroll sideways on
  * a phone. Both are real-layout properties, so they are asserted against rendered geometry in a real
  * browser, not inferred from class names.
  */
@@ -20,29 +20,26 @@ async function assertNoHorizontalOverflow(page: Page): Promise<void> {
   expect(overflow, "the page must not scroll horizontally").toBeLessThanOrEqual(1);
 }
 
-test("the report panels stack on a phone and sit side by side on a desktop", async ({ page }) => {
+test("the report panels stack at every width, the outcome table taking the full measure", async ({ page }) => {
   // Narrowed to the record itself (`*`, no `/`): the Structure tab's geometry request (M60) must
   // not receive the record body — the tab renders its own honest state from the live endpoint.
   await page.route("**/v1/conversions/*", (route) => route.fulfill({ json: happyRecord }));
 
   const columns = page.locator('[data-testid="report-columns"] > *');
 
-  // Phone: one column — the second panel sits *below* the first, at the same left edge.
-  await page.setViewportSize({ width: 375, height: 900 });
-  await page.goto(`/conversions/${RECORD_ID}`);
-  await expect(page.getByTestId("report-columns")).toBeVisible();
-  const mTop = await columns.nth(0).boundingBox();
-  const mBottom = await columns.nth(1).boundingBox();
-  expect(mBottom!.y).toBeGreaterThan(mTop!.y + mTop!.height - 1); // fully below, not beside
-  expect(Math.abs(mBottom!.x - mTop!.x)).toBeLessThan(2); // same left edge
-  await assertNoHorizontalOverflow(page);
-
-  // Desktop: two columns — the second panel sits to the *right* of the first, roughly level with it.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const dLeft = await columns.nth(0).boundingBox();
-  const dRight = await columns.nth(1).boundingBox();
-  expect(dRight!.x).toBeGreaterThan(dLeft!.x + dLeft!.width - 1); // beside, not below
-  expect(Math.abs(dRight!.y - dLeft!.y)).toBeLessThan(2); // level tops
+  // Since pipeline bench S3 (D307) the two reports stack on a desktop too: the outcome table needs
+  // the full width for its four columns, and its Residual column already carries the validation
+  // measurement per field. On both widths the second panel sits *below* the first, same left edge.
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/conversions/${RECORD_ID}`);
+    await expect(page.getByTestId("report-columns")).toBeVisible();
+    const top = await columns.nth(0).boundingBox();
+    const bottom = await columns.nth(1).boundingBox();
+    expect(bottom!.y, `stacked at ${width}px`).toBeGreaterThan(top!.y + top!.height - 1);
+    expect(Math.abs(bottom!.x - top!.x)).toBeLessThan(2);
+    await assertNoHorizontalOverflow(page);
+  }
 });
 
 test("no wizard page scrolls sideways on a phone, inventory table included", async ({ page }) => {

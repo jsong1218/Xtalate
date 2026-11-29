@@ -1,6 +1,12 @@
 import type { JobEnvelope } from "@/lib/api/queries";
 import type { PreflightPreview } from "@/lib/preflight";
-import type { AwaitingRecoveryBlock, ConversionReport, DiscoveryReport } from "@/lib/report/types";
+import type {
+  Assumption,
+  AwaitingRecoveryBlock,
+  ConversionRecord,
+  ConversionReport,
+  DiscoveryReport,
+} from "@/lib/report/types";
 
 /**
  * The bench's five stages, derived (pipeline bench S2, D306; redesign §5).
@@ -14,7 +20,9 @@ import type { AwaitingRecoveryBlock, ConversionReport, DiscoveryReport } from "@
  * The spec sketches the input as `{upload, discovery, preflight, job, conversion}`. The bench has
  * no separate upload record (the Discovery Report's `file` block is the upload's filename, size and
  * hash), and a single-file job's result already carries its Conversion Report, so the input here is
- * the three things that actually exist: discovery, preflight and job.
+ * the three things that actually exist: discovery, preflight and job. The report route
+ * (`/f/[file_id]/report/[cid]`, S3) adds the fourth, the durable conversion record: with one, the
+ * bench opens on stage 5 whatever the job query says, because the record is the outcome.
  *
  * The summaries are honest in both directions. A refusal is a completed job whose report says
  * `refused`, so stage 5 opens on it; an expired pause is a refusal, never a default; a failed,
@@ -56,10 +64,18 @@ export type JobInput =
   | { status: "error" }
   | { status: "ready"; job: JobEnvelope };
 
+export type ConversionInput =
+  | { status: "none" }
+  | { status: "loading" }
+  | { status: "error"; code: string }
+  | { status: "ready"; record: ConversionRecord };
+
 export interface StageInput {
   discovery: DiscoveryInput;
   preflight: PreflightPreview | null;
   job: JobInput;
+  /** The durable record the report route names; absent (or `none`) on the bench's own URL. */
+  conversion?: ConversionInput;
 }
 
 export interface BenchState {
@@ -121,6 +137,22 @@ export function reportSummary(report: ConversionReport): { summary: string; tone
   return { summary: `Converted: ${parts.join(", ")}`, tone };
 }
 
+/**
+ * The decisions a conversion recorded: its Assumptions, less the repairs. A repair is a change the
+ * reader asked for in stage 3 (the ⟳ mark, D257), not a decision the conversion paused for, so it
+ * is reported in stage 5 but never counted as a stage-4 decision.
+ */
+export function recordedDecisions(report: ConversionReport): Assumption[] {
+  return report.assumptions.filter((a) => a.scenario !== "repair");
+}
+
+function decisionsSummary(report: ConversionReport | null): { summary: string; tone: StageTone } {
+  const decided = report ? recordedDecisions(report).length : 0;
+  return decided > 0
+    ? { summary: `${plural(decided, "decision")} recorded`, tone: "assumption" }
+    : { summary: "No decision needed", tone: "neutral" };
+}
+
 type Partial5 = Record<StageId, { summary: string; tone: StageTone; blocked?: boolean }>;
 
 /**
@@ -138,7 +170,34 @@ export function deriveStageState(input: StageInput): BenchState {
   };
   let current: StageId = 1;
 
-  const { discovery, preflight, job } = input;
+  const { discovery, preflight, job, conversion } = input;
+
+  // The report route: the record is the outcome, so the bench opens on stage 5. The source is
+  // summarized when it can still be read; an expired upload says so without blocking the record,
+  // which outlives the bytes it was made from (Part 6 §4.4).
+  if (conversion && conversion.status !== "none") {
+    if (discovery.status === "ready") {
+      rows[1] = { summary: detectedSummary(discovery.report), tone: "neutral" };
+      rows[2] = contentsSummary(discovery.report);
+    } else if (discovery.status === "error") {
+      rows[1] = { summary: `The source could not be read (${discovery.code})`, tone: "removed" };
+      rows[2] = { summary: "Not available", tone: "neutral" };
+    }
+    if (conversion.status === "loading") {
+      rows[5] = { summary: "Loading this record…", tone: "neutral" };
+      return finish(rows, 5);
+    }
+    if (conversion.status === "error") {
+      rows[5] = { summary: `This record could not be loaded (${conversion.code})`, tone: "removed", blocked: true };
+      return finish(rows, 5);
+    }
+    const record = conversion.record;
+    rows[3] = { summary: `To ${record.target.format_id}`, tone: "neutral" };
+    rows[4] = decisionsSummary(record.conversion_report);
+    rows[5] = reportSummary(record.conversion_report);
+    return finish(rows, 5);
+  }
+
   if (discovery.status === "error") {
     rows[1] = { summary: `This file could not be read (${discovery.code})`, tone: "removed", blocked: true };
     return finish(rows, 1);
@@ -183,10 +242,7 @@ export function deriveStageState(input: StageInput): BenchState {
       return finish(rows, 4);
     }
     case "completed": {
-      const decided = report?.assumptions.length ?? 0;
-      rows[4] = decided > 0
-        ? { summary: `${plural(decided, "decision")} recorded`, tone: "assumption" }
-        : { summary: "No decision needed", tone: "neutral" };
+      rows[4] = decisionsSummary(report);
       rows[5] = report ? reportSummary(report) : { summary: "Completed", tone: "neutral" };
       return finish(rows, 5);
     }

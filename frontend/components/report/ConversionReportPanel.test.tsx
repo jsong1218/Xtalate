@@ -63,11 +63,14 @@ describe("ConversionReportPanel (Part 4 §2 / Part 7 §4.3)", () => {
     expect(screen.getByText(report.target.filename)).toBeInTheDocument();
   });
 
-  it("resolves field paths through the plain-language mapping, not raw codes", () => {
+  it("names each field in plain language, with its canonical path beside it in mono (D307)", () => {
     render(<ConversionReportPanel report={report} />);
-    // "atoms.symbols" → "Chemical species (symbols)"; the raw path is not the primary label.
+    // "atoms.symbols" → "Chemical species (symbols)": the plain label always renders, and the path
+    // sits beside it as the code, never in its place (plain language, code beside it).
     expect(screen.getByText("Chemical species (symbols)")).toBeInTheDocument();
-    expect(screen.queryByText("atoms.symbols")).not.toBeInTheDocument();
+    const path = screen.getByText("atoms.symbols");
+    expect(path.className).toContain("font-mono");
+    expect(path.closest("td")).toBe(screen.getByText("Chemical species (symbols)").closest("td"));
   });
 
   it("elevates the count chips into a distinct at-a-glance summary band (S4)", () => {
@@ -77,14 +80,14 @@ describe("ConversionReportPanel (Part 4 §2 / Part 7 §4.3)", () => {
     expect(within(band).getByLabelText("Conversion summary")).toBeInTheDocument();
   });
 
-  it("keeps distinct-typed sections flat — no accordion of one (S4)", () => {
+  it("keeps distinct-typed sections flat — no sub-header of one (S4)", () => {
     // The worked fixture has one warning and three Removed entries of distinct canonical categories,
-    // so nothing repeats: grouping must not fire, and the section is a plain list.
+    // so nothing repeats: no sub-header row fires, and each section is a plain run of rows.
     render(<ConversionReportPanel report={report} />);
-    expect(screen.queryByTestId("report-group")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("report-subgroup")).not.toBeInTheDocument();
   });
 
-  it("groups a flood of same-code warnings into expanded-by-default disclosures (S4)", () => {
+  it("heads a flood of same-code warnings with a sub-header row per code, nothing hidden (S4, D307)", () => {
     // A trajectory-scale flood: many frames raising the same code, plus a second distinct code.
     const flood = structuredClone(completedReport) as unknown as ConversionReport;
     flood.warnings = [
@@ -97,23 +100,21 @@ describe("ConversionReportPanel (Part 4 §2 / Part 7 §4.3)", () => {
     ];
     render(<ConversionReportPanel report={flood} />);
 
-    // One disclosure per distinct code, each open (nothing buried) — the never-buried promise.
-    const groups = screen.getAllByTestId("report-group");
+    // Once a code repeats, each distinct code heads its run with a sub-header row. A sub-header is
+    // a table row, not a disclosure, so nothing can be folded away (the never-buried promise).
+    const groups = screen.getAllByTestId("report-subgroup");
     expect(groups).toHaveLength(2);
-    for (const group of groups) {
-      expect(group).toHaveAttribute("open");
-    }
     // Row completeness survives grouping: one warning row per warning, every verbatim message shown.
     expect(screen.getAllByTestId("warning-row")).toHaveLength(flood.warnings.length);
     for (const warning of flood.warnings) {
       expect(screen.getByText(warning.message)).toBeInTheDocument();
     }
-    // The repeated code heads its group once, with its count.
+    // The repeated code heads its run once, with its count.
     expect(within(groups[0]).getByText("COORDINATE_REPRESENTATION_CHANGED")).toBeInTheDocument();
     expect(within(groups[0]).getByText("(5)")).toBeInTheDocument();
   });
 
-  it("groups a lengthy Removed list by canonical category, still expanded (S4)", () => {
+  it("heads a repeated Removed category with a sub-header row, every row still shown (S4, D307)", () => {
     const many = structuredClone(completedReport) as unknown as ConversionReport;
     many.removed = [
       { path: "dynamics.forces", reason: "no forces", detail: null },
@@ -122,10 +123,9 @@ describe("ConversionReportPanel (Part 4 §2 / Part 7 §4.3)", () => {
     ];
     render(<ConversionReportPanel report={many} />);
 
-    // "dynamics" repeats → group; two categories → two disclosures, both open.
-    const groups = screen.getAllByTestId("report-group");
+    // "dynamics" repeats, so each of the two categories heads its run with a sub-header row.
+    const groups = screen.getAllByTestId("report-subgroup");
     expect(groups).toHaveLength(2);
-    for (const group of groups) expect(group).toHaveAttribute("open");
     // No Removed row is lost to the regrouping, and each reason stays verbatim.
     expect(screen.getAllByTestId("removed-row")).toHaveLength(many.removed.length);
     for (const entry of many.removed) {

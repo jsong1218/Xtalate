@@ -94,7 +94,7 @@ export function Toolbar() {
     // (`grid-rows-[auto_1fr_auto]`) — see `StatusBar.tsx`'s footer for the full explanation of why
     // every row needs this to stop a grid item's content-based automatic minimum width from
     // forcing the shared column past a narrow phone's viewport.
-    <header className="min-w-0 border-b border-wb-hairline bg-wb-toolbar">
+    <header className="min-w-0 border-b border-wb-hairline bg-wb-toolbar print:!hidden">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
         {/* Left cluster: brand + the per-file verbs. */}
         <div className="flex min-w-0 items-center gap-x-4">
