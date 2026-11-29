@@ -23,12 +23,20 @@ vi.mock("@/components/shell/SourceRail", () => ({
 }));
 
 const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn(() => "/") }));
-vi.mock("next/navigation", () => ({ usePathname }));
+vi.mock("next/navigation", () => ({
+  usePathname,
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
 
-// The Inspector (Task 10) is not mocked here — this suite exercises its always-mounted landmark
-// alongside the rest of the shell — but it now calls real react-query hooks (`useInspection`,
-// `useFileGeometry`) on a `/f/<id>/...` route, so the transport is stubbed at the typed client (the
-// repo convention — see `Inspector.test.tsx`) and every render needs a `QueryClientProvider`.
+// DrawerHost has its own suite (`components/drawers/DrawerHost.test.tsx`); here it is a stand-in
+// that reports the file id the shell hands it.
+vi.mock("@/components/drawers/DrawerHost", () => ({
+  DrawerHost: ({ fileId }: { fileId: string }) => <aside aria-label="Drawer stub">{fileId}</aside>,
+}));
+
+// The status bar calls real react-query hooks on a `/f/<id>/...` route, so the transport is stubbed
+// at the typed client (the repo convention) and every render needs a `QueryClientProvider`.
 const apiGet = vi.fn();
 const apiPost = vi.fn();
 vi.mock("@/lib/api/client", () => ({
@@ -58,13 +66,24 @@ describe("WorkbenchLayout", () => {
     apiGet.mockResolvedValue({ data: undefined, error: { code: "NOT_MOCKED" } });
   });
 
-  it("renders the five workbench regions", () => {
+  it("renders the workbench regions, with one main landmark", () => {
     renderLayout(<p>center</p>);
     expect(screen.getByRole("banner")).toBeInTheDocument(); // toolbar
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
-    expect(screen.getByRole("complementary")).toBeInTheDocument(); // inspector
     expect(screen.getByRole("contentinfo")).toBeInTheDocument(); // status bar
     expect(screen.getByText("center")).toBeInTheDocument();
+  });
+
+  it("shows the drawers only on a file route, for that file", () => {
+    renderLayout(<p>center</p>);
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  });
+
+  it("hands the active file id to the drawers", () => {
+    usePathname.mockReturnValue("/f/file-7/convert");
+    renderLayout(<p>center</p>);
+    expect(screen.getByRole("complementary", { name: "Drawer stub" })).toHaveTextContent("file-7");
   });
 
   it("makes the center region focusable for the skip-link target", () => {
@@ -73,15 +92,10 @@ describe("WorkbenchLayout", () => {
   });
 
   it("renders the real, single Sources rail — no competing landmark", () => {
-    // Task 9: the shell owns one persistent Sources rail (`SourceRail`, mocked above). Before this
-    // task the column was an empty, unlabeled placeholder while `app/f/[file_id]/layout.tsx` (now
-    // changed — see that file) rendered its own per-file rail inline; that duplicate is gone, so
-    // exactly one "Sources" landmark exists, alongside exactly one Inspector landmark.
+    // The shell owns one persistent Sources rail (`SourceRail`, mocked above), for every route.
     renderLayout(<p>center</p>);
-    expect(screen.getByRole("navigation", { name: "Sources" })).toBeInTheDocument();
+    expect(screen.getAllByRole("navigation", { name: "Sources" })).toHaveLength(1);
     expect(screen.queryByTestId("wb-sources-placeholder")).not.toBeInTheDocument();
-    // Exactly one complementary landmark remains: the real Inspector (Task 10, not mocked here).
-    expect(screen.getAllByRole("complementary")).toHaveLength(1);
   });
 
   it("derives the active file id from the route and passes it to SourceRail", () => {

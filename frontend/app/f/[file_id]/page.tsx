@@ -127,7 +127,7 @@ export default function InspectTabPage() {
   }, [readyReport, fileId]);
 
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       {inspection.status === "loading" ? (
         <p className="text-muted" role="status">
           Inspecting this file…
@@ -146,6 +146,6 @@ export default function InspectTabPage() {
           <Inventory report={readyReport.report} />
         </>
       ) : null}
-    </main>
+    </div>
   );
 }

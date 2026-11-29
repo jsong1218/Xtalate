@@ -163,12 +163,6 @@ export interface StructureViewerProps {
    */
   trajectorySource?: GeometrySource;
   /**
-   * Playback step interval (M61-S3): the production default is the fixed 600 ms; the dev spike
-   * surface passes a fast value so a playback heap-measurement journey is quick. Never threaded by
-   * a production caller.
-   */
-  playIntervalMs?: number;
-  /**
    * Additive camera-lock seam (M62-S1, D239): when present, the viewer's plugin camera is handed
    * upward on mount so a parent (the Compare tab) can lock two viewers together. A lone viewer
    * passes nothing and behaves exactly as it does today.
@@ -205,7 +199,6 @@ function TrajectoryViewer({
   cameraControls,
   bonds,
   viewerControls,
-  playIntervalMs,
   frameControl,
 }: {
   geometry: CanonicalGeometry;
@@ -214,7 +207,6 @@ function TrajectoryViewer({
   cameraControls?: CameraControls;
   bonds?: boolean;
   viewerControls?: ViewerControls;
-  playIntervalMs?: number;
   frameControl?: { frame: number };
 }) {
   const trajectory = useTrajectoryWindow(
@@ -248,7 +240,6 @@ function TrajectoryViewer({
           onScrub={trajectory.ensureFrame}
           isLoading={trajectory.isLoading}
           isLarge={trajectory.isLarge}
-          playIntervalMs={playIntervalMs}
         />
       )}
       <MolstarView
@@ -278,7 +269,6 @@ export function StructureViewer({
   suppliedCell,
   trajectorySource,
   cameraControls,
-  playIntervalMs,
   frameControl,
   subgrid,
 }: StructureViewerProps) {
@@ -316,7 +306,6 @@ export function StructureViewer({
           cameraControls={cameraControls}
           bonds={bondsEnabled}
           viewerControls={viewerControls}
-          playIntervalMs={playIntervalMs}
           frameControl={frameControl}
         />
       ) : (

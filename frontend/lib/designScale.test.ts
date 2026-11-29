@@ -54,12 +54,10 @@ const KNOWN_DEBT: Record<Rule, string[]> = {
     "components/JobPhase.tsx",
     "components/report/ReportToolbar.tsx",
     "components/report/SummaryChips.tsx",
-    "components/shell/Inspector.tsx",
     "components/shell/SourceRail.tsx",
   ],
   spacing: [
     "app/f/[file_id]/analysis/page.tsx",
-    "app/f/[file_id]/layout.tsx",
     "app/formats/page.tsx",
     "components/TargetPicker.tsx",
     "components/formats/FormatDetail.tsx",

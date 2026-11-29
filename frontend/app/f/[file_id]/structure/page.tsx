@@ -22,12 +22,12 @@ export default function StructureTabPage() {
   const label = inspection.status === "ready" ? inspection.report.file.filename : undefined;
 
   return (
-    <main>
+    <div>
       <StructureTab
         geometryState={fileGeometry}
         label={label}
         trajectorySource={{ kind: "file", fileId }}
       />
-    </main>
+    </div>
   );
 }

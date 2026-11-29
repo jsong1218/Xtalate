@@ -63,8 +63,7 @@ function Timestamp({ iso }: { iso: string }) {
 /**
  * The mono value class. `break-all` is load-bearing: the conversion/report ids are long unbroken
  * `cnv_…`/`rep_…` strings with no natural break points, so without it they overflow their grid
- * column and overlap the neighbouring value — visible in the narrow (`w-72`) Inspector rail, where
- * the whole strip renders in a tight space (v2.0 addendums: Inspector overlap fix).
+ * column and overlap the neighbouring value in any narrow container (v2.0 addendums overlap fix).
  */
 const MONO_VALUE = "block break-all font-mono text-xs";
 
@@ -74,8 +73,8 @@ export function Provenance({
 }: {
   record: ConversionRecord;
   /**
-   * Single-column stack for a narrow container (the Inspector rail). The default multi-column grid
-   * uses *viewport* breakpoints, which crowd four columns into the `w-72` rail on a desktop viewport
+   * Single-column stack for a narrow container (such as a drawer). The default multi-column grid
+   * uses *viewport* breakpoints, which crowd four columns into a narrow column on a desktop viewport
    * and overlap the long ids; `dense` stacks the fields one per row so each id gets the full width.
    */
   dense?: boolean;

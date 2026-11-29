@@ -7,16 +7,21 @@ import { StatusBar } from "./StatusBar";
  * The workbench status bar (v2.0 addendums, Task 11; design spec §"Shell architecture" — Status bar
  * row: "file · format · atoms · frames · job state · demo/auto-expire indicator").
  *
- * Job state is deliberately **not** wired here — see `StatusBar.tsx`'s module docstring for why
- * (there is no route-independent way to reach the active job id without inventing a new fetch) — so
- * this suite only exercises the file facts + demo indicator.
+ * Job state comes from the `?job=` search param (pipeline bench S1) and is said in a polite live
+ * region.
  *
- * The transport is stubbed at the typed client (the repo convention — see `Inspector.test.tsx`),
+ * The transport is stubbed at the typed client (the repo convention),
  * dispatched by the literal endpoint path template so one mock covers inspect submit + job poll.
  */
 
-const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn(() => "/") }));
-vi.mock("next/navigation", () => ({ usePathname }));
+const { usePathname, search } = vi.hoisted(() => ({
+  usePathname: vi.fn(() => "/"),
+  search: { value: "" },
+}));
+vi.mock("next/navigation", () => ({
+  usePathname,
+  useSearchParams: () => new URLSearchParams(search.value),
+}));
 
 const apiGet = vi.fn();
 const apiPost = vi.fn();
@@ -61,8 +66,15 @@ const inspectJob = {
 beforeEach(() => {
   vi.clearAllMocks();
   usePathname.mockReturnValue("/");
+  search.value = "";
   apiPost.mockResolvedValue({ data: { job_id: "job_1", state: "queued" }, error: undefined });
-  apiGet.mockImplementation((url: string) => {
+  apiGet.mockImplementation((url: string, opts?: { params?: { path?: { job_id?: string } } }) => {
+    if (url === "/v1/jobs/{job_id}" && opts?.params?.path?.job_id === "conv_1") {
+      return Promise.resolve({
+        data: { ...inspectJob, job_id: "conv_1", kind: "convert", state: "awaiting_recovery" },
+        error: undefined,
+      });
+    }
     if (url === "/v1/jobs/{job_id}") {
       return Promise.resolve({ data: inspectJob, error: undefined });
     }
@@ -142,5 +154,29 @@ describe("StatusBar", () => {
     usePathname.mockReturnValue("/f/file-1");
     renderStatusBar();
     expect(screen.getByTestId("statusbar-demo-indicator")).toBeInTheDocument();
+  });
+
+  it("keeps an empty polite live region when no job is in the URL", () => {
+    vi.stubEnv("NEXT_PUBLIC_DEMO_BANNER", "");
+    usePathname.mockReturnValue("/f/file-1/convert");
+    renderStatusBar();
+    const region = screen.getByTestId("statusbar-job-state");
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region).toBeEmptyDOMElement();
+  });
+
+  it("says the state of the job named by ?job= in plain words", async () => {
+    vi.stubEnv("NEXT_PUBLIC_DEMO_BANNER", "");
+    usePathname.mockReturnValue("/f/file-1/convert");
+    search.value = "job=conv_1";
+    renderStatusBar();
+    const region = screen.getByTestId("statusbar-job-state");
+    expect(await within(region).findByText("Job: Waiting for your decision")).toBeInTheDocument();
+  });
+
+  it("shows the command palette shortcut hint", () => {
+    vi.stubEnv("NEXT_PUBLIC_DEMO_BANNER", "");
+    renderStatusBar();
+    expect(screen.getByText("commands")).toBeInTheDocument();
   });
 });

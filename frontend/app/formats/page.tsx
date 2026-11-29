@@ -35,7 +35,7 @@ export default async function FormatsPage() {
   const capabilities = await loadCapabilities();
 
   return (
-    <main className="space-y-6">
+    <div className="space-y-6">
       <BackLink href="/" label="Home" />
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">Formats</h1>
@@ -66,6 +66,6 @@ export default async function FormatsPage() {
           The format list is unavailable right now — this instance&rsquo;s API could not be reached.
         </p>
       )}
-    </main>
+    </div>
   );
 }

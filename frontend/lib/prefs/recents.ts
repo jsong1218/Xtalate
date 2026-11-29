@@ -1,12 +1,12 @@
 /**
- * **Recent files** — the strip (and the palette's "recent" section) that gets you back to a file
- * you were just working on (UI redesign S4, D246; D-R6 — client-side only).
+ * **Recent files** — the Sources rail (and the palette's "recent" section) that gets you back to a
+ * file you were just working on (UI redesign S4, D246; D-R6 — client-side only).
  *
  * Two sources, one list:
  *  - a **localStorage** recents list (`xtalate-recents`), written each time a workspace is visited
  *    (the Inspect tab pushes the file), so a file you opened seconds ago is one click away and
  *    survives a reload; and
- *  - **`/v1/history`**, seeded by the caller (the landing's strip) and merged in — the durable list
+ *  - **`/v1/history`**, seeded by the caller (the Sources rail) and merged in — the durable list
  *    of a session's conversions, so a just-converted output is reachable even before this browser
  *    touched the workspace (a shared link, a second tab).
  *
@@ -17,14 +17,14 @@
  */
 import { readJson, writeJson } from "./storage";
 
-/** One recent-file entry, normalized for the strip and the palette. */
+/** One recent-file entry, normalized for the rail and the palette. */
 export interface RecentFile {
   /** The stable identity — `file_id` when live, else `conversion_id`. */
   key: string;
   /** A workspace URL when the source upload is live, else the durable record URL. */
   href: string;
   filename: string;
-  /** The source format id (for the strip's "extXYZ" tag and the palette search). */
+  /** The source format id (for the rail's format badge and the palette search). */
   format_id: string;
   /** ISO timestamp of when it was *last seen* (a sort key). */
   last_seen_at: string;
@@ -32,7 +32,7 @@ export interface RecentFile {
 
 export const RECENTS_STORAGE_KEY = "recents";
 
-/** Strip + palette cap — recency needs a handful, not a wall (Part 7 §4.2 lightweight). */
+/** Rail + palette cap — recency needs a handful, not a wall (Part 7 §4.2 lightweight). */
 export const MAX_RECENTS = 8;
 
 function isRecent(v: unknown): v is RecentFile {
@@ -83,7 +83,7 @@ export function pushRecent(entry: Omit<RecentFile, "key"> & { key: string }): bo
 
 /**
  * Merge the persisted recents with a seeded list (from `/v1/history`) — most recent first, the
- * persisted wins ties by key. The strip calls this with the history-derived entries so a just-made
+ * persisted wins ties by key. The rail calls this with the history-derived entries so a just-made
  * conversion appears without this browser having visited its workspace.
  */
 export function mergeRecents(persisted: RecentFile[], seeded: RecentFile[]): RecentFile[] {

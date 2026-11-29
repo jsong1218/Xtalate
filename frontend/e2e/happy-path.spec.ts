@@ -38,7 +38,7 @@ test("upload → inspect → convert → record → download, extXYZ to XYZ", as
   //    Convert, so an exploratory click never commits a record. The old per-file rail's
   //    "Convert →" CTA was absorbed into the workbench's own Convert tab (v2.0 addendums Task 9's
   //    reconciliation note) — the workspace tab strip is the guided spine now.
-  await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Convert" }).click();
+  await page.getByRole("navigation", { name: "File actions" }).getByRole("link", { name: "Convert" }).click();
   await page.getByRole("button", { name: "Plain XYZ", exact: true }).click();
   await page.getByRole("button", { name: /^Convert to Plain XYZ$/ }).click();
   await expect(page.getByTestId("convert-confirm")).toBeVisible();

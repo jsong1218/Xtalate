@@ -6,10 +6,9 @@ import { SourceRail } from "./SourceRail";
 
 /**
  * The workbench Sources rail (v2.0 addendums, Task 9; design spec §"Shell architecture" — "Session
- * files with format badges; drop-to-add; collapsible"). It shares its data source with
- * `RecentsStrip` (this browser's localStorage recents merged with `/v1/history`) — see that
- * component's test for the merge behavior itself; this test pins the persisted half the same way
- * (the history query is left to fail fast against no server, exactly like `RecentsStrip.test.tsx`).
+ * files with format badges; drop-to-add; collapsible"). Its data is this browser's localStorage
+ * recents merged with `/v1/history` (`lib/prefs/recents.ts`, whose own test covers the merge); this
+ * test pins the persisted half (the history query is left to fail fast against no server).
  */
 beforeEach(() => {
   window.localStorage.clear();
@@ -35,7 +34,7 @@ function renderRail(
 }
 
 describe("SourceRail", () => {
-  it("renders a labeled Sources landmark, distinct from the Inspector", () => {
+  it("renders a labeled Sources landmark", () => {
     renderRail();
     expect(screen.getByRole("navigation", { name: "Sources" })).toBeInTheDocument();
   });
@@ -62,6 +61,24 @@ describe("SourceRail", () => {
     const link = await screen.findByRole("link", { name: /run\.extxyz/ });
     expect(link).toHaveAttribute("href", "/f/f123");
     expect(screen.getByText("extxyz")).toBeInTheDocument();
+  });
+
+  it("gives a file known only from recents one done mark and an 'Uploaded' label", async () => {
+    pushRecent({
+      key: "f123",
+      href: "/f/f123",
+      filename: "run.extxyz",
+      format_id: "extxyz",
+      last_seen_at: "2026-08-30T00:00:00Z",
+    });
+    renderRail();
+    const link = await screen.findByRole("link", { name: /run\.extxyz/ });
+    const dots = link.querySelector('[data-testid="rail-stage-dots"]');
+    expect(dots).toHaveTextContent("Uploaded");
+    const marks = Array.from(dots?.querySelectorAll("[data-mark]") ?? []).map((el) =>
+      el.getAttribute("data-mark"),
+    );
+    expect(marks).toEqual(["done", "none", "none", "none", "none"]);
   });
 
   it("marks the active file with aria-current, leaving other files unmarked", async () => {

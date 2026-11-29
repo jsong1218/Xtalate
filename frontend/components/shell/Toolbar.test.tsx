@@ -8,7 +8,7 @@ import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 /**
  * `Toolbar` mounts the ⌘K palette (needs the router + react-query) and the theme/notify toggles
  * (need their providers) — same setup as `AppHeader.test.tsx`, plus a `usePathname` mock (like
- * `WorkspaceTabs.test.tsx`) since the Convert verb derives its target from the active `/f/[id]`
+ * the other shell suites) since the Convert verb derives its target from the active `/f/[id]`
  * route.
  */
 const { usePathname, pushMock } = vi.hoisted(() => ({

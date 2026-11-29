@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api/client";
-import { RecentsStrip } from "@/components/history/RecentsStrip";
 import { LossTag } from "@/components/loss/icons";
+import Link from "next/link";
 import { buttonClasses } from "@/components/ui/Button";
 import { LandingUpload } from "@/components/upload/LandingUpload";
 
@@ -11,10 +11,11 @@ import { LandingUpload } from "@/components/upload/LandingUpload";
 export const dynamic = "force-dynamic";
 
 /**
- * Landing (`/`) — the workbench's empty-state demo front door (v2.0 addendums Task 12; design spec
- * §"Empty state (demo front door)"). It replaces the old scroll-style marketing page (a long hero +
- * a three-step vocabulary strip) now that the page renders inside the workbench center
- * (`WorkbenchLayout`) alongside a persistent toolbar, sources rail, and inspector: a first-time
+ * Landing (`/`) — the empty bench (pipeline bench S1; earlier the v2.0 addendums Task 12 front
+ * door). It renders inside the workbench center (`WorkbenchLayout`) beside the persistent toolbar
+ * and Sources rail, which is also the one recents list, so no recent-files strip repeats here. The
+ * h1, the one-line mission and the "Convert a file" CTA come first, then a "What does Xtalate do?"
+ * link to `/docs` for a first-time visitor who wants the longer story: a first-time
  * visitor no longer needs a full page of orientation before the one thing this front door exists to
  * do — take a file. The hero stays a one-liner; the §4 loss vocabulary (✓ / ✗ / ◆ / ⚠) folds into a
  * compact legend beside the dropzone instead of its own three-card section.
@@ -41,7 +42,7 @@ export default async function LandingPage() {
   const { formatCount, maxMb } = await loadOverview();
 
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       <section className="space-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">Xtalate</h1>
         <p className="max-w-2xl text-body">
@@ -58,6 +59,9 @@ export default async function LandingPage() {
           <a href="#upload" className={buttonClasses("primary", "lg")}>
             Convert a file
           </a>
+          <Link href="/docs" className="text-sm text-accent-text underline-offset-4 hover:underline">
+            What does Xtalate do?
+          </Link>
         </div>
       </section>
 
@@ -88,15 +92,6 @@ export default async function LandingPage() {
         ) : null}
       </section>
 
-      {/* One click back to a file you were just working on (UI redesign S4, D246): the recent-files
-          strip merges this browser's recents with /v1/history; hidden entirely until there is one.
-          The workbench Sources rail (WorkbenchLayout → SourceRail) renders the same merged list on
-          every route, but it is `hidden … md:flex` (SourceRail.tsx) — invisible below the `md`
-          breakpoint — so this strip stays here too: it is the only "pick up where I left off"
-          surface a narrow-viewport visitor sees. */}
-      <div className="max-w-2xl">
-        <RecentsStrip />
-      </div>
-    </main>
+    </div>
   );
 }

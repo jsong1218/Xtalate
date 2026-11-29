@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
 import { historyInfiniteQuery } from "@/lib/api/queries";
 import type { HistoryItem } from "@/lib/history/status";
 import { listRecents, mergeRecents, MAX_RECENTS, type RecentFile } from "@/lib/prefs/recents";
+import { newestByFile, railStageDots, STAGE_TITLES, type StageMark } from "@/lib/workspace/railDots";
 
 /**
  * The workbench Sources rail (v2.0 addendums, Task 9; design spec §"Shell architecture" — Sources
@@ -13,11 +16,11 @@ import { listRecents, mergeRecents, MAX_RECENTS, type RecentFile } from "@/lib/p
  *
  * Lives once, in `WorkbenchLayout`'s middle-left slot (replacing the Task 7 empty placeholder;
  * `WorkbenchLayout.tsx`'s `TODO(Task 9)`), as a **persistent, cross-route** shell region — not a
- * per-file panel. It shares its data source with `RecentsStrip`
- * (`components/history/RecentsStrip.tsx`): this browser's localStorage recents merged with the
- * durable `/v1/history` list (`lib/prefs/recents.ts`), so a file shows up here the moment it's
- * opened or converted, on every route, with no second backend call (the D-R6 precedent
- * `RecentsStrip` already established). Only entries that still have a live `file_id` are listed —
+ * per-file panel. It is the app's one recents list (pipeline bench S1 dropped the landing's
+ * recent-files strip): this browser's localStorage recents merged with the durable `/v1/history`
+ * list (`lib/prefs/recents.ts`), so a file shows up here the moment it's opened or converted, on
+ * every route, with no second backend call (the D-R6 precedent). Below `md` it opens as an overlay
+ * from the "Show sources" button. Only entries that still have a live `file_id` are listed —
  * this rail is "session files" (things you can still open a workspace for), not the full durable
  * history (`/history` already covers records whose bytes have expired).
  *
@@ -34,9 +37,11 @@ import { listRecents, mergeRecents, MAX_RECENTS, type RecentFile } from "@/lib/p
  * size counts, the guided "Convert →" CTA, "Upload another file") — evolved in place rather than
  * left as a second, dead component. That content is not silently dropped: Open/Upload and Convert
  * now live in the `Toolbar` (Task 8), and the remaining per-file facts (format + confidence, counts)
- * are exactly the Inspector's stated job ("summary chips ... [Report]; atom/cell props ...
- * [Structure]", design spec §"Shell architecture") — flagged explicitly for Task 10 in the Task 9
- * report rather than assumed.
+ * are on the file's Inspect page and in the status bar.
+ *
+ * Stage marks (pipeline bench S1, redesign §4): each row carries five marks, one per bench stage,
+ * from the file's newest durable history row (`lib/workspace/railDots.ts`), and a text label beside
+ * them, so the state never rests on colour alone.
  */
 function historyToRecent(item: HistoryItem): RecentFile | null {
   const source = item.source as { format_id?: unknown; filename?: unknown };
@@ -64,6 +69,13 @@ const RAIL_CONTENT_ID = "source-rail-content";
  * (design spec §"Region behaviors & responsiveness": "hidden behind toggles" below `md`). */
 const RAIL_NAV_ID = "source-rail-nav";
 
+const MARK_CLASS: Record<StageMark, string> = {
+  done: "bg-cb-preserve",
+  awaiting: "bg-cb-assumption",
+  failed: "bg-cb-removed",
+  none: "bg-wb-hairline",
+};
+
 function railRowClass(active: boolean): string {
   return `flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
     active ? "bg-well text-strong" : "text-body hover:bg-well/60"
@@ -88,9 +100,10 @@ export function SourceRail({
     [data],
   );
   // The persisted recents are read once — the rail is a snapshot of "recent", not a live counter
-  // (same rule as RecentsStrip).
+  // (D-R6).
   const persisted = useMemo(() => listRecents(), []);
   const files = useMemo(() => mergeRecents(persisted, seeded), [persisted, seeded]);
+  const newest = useMemo(() => newestByFile(data?.pages[0]?.items ?? []), [data]);
 
   // Below `md` the rail has no room beside the center — it is hidden behind a toggle rather than
   // simply gone (design spec §"Region behaviors & responsiveness"). This is a separate, ephemeral
@@ -180,17 +193,14 @@ export function SourceRail({
           // responsive e2e both see exactly one "Show sources"/"Hide sources" control at any moment
           // (v2.0 addendums Task 13).
           <div className="flex justify-end p-2 md:hidden">
-            <button
+            <IconButton
               ref={closeRef}
-              type="button"
+              icon={X}
+              label="Hide sources"
               aria-expanded={true}
               aria-controls={RAIL_NAV_ID}
-              aria-label="Hide sources"
               onClick={() => setMobileOpen(false)}
-              className="rounded-sm px-1.5 py-1 text-sm text-faint transition-colors hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              ✕
-            </button>
+            />
           </div>
         ) : null}
       {/* `collapsed` is the persisted *desktop* icon-rail preference; it must never blank the mobile
@@ -202,16 +212,14 @@ export function SourceRail({
         {collapsed && !mobileOpen ? null : (
           <h2 className="text-xs font-semibold uppercase tracking-wide text-faint">Sources</h2>
         )}
-        <button
-          type="button"
+        <IconButton
+          icon={collapsed ? PanelLeftOpen : PanelLeftClose}
+          label={collapsed ? "Expand sources rail" : "Collapse sources rail"}
           aria-expanded={!collapsed}
           aria-controls={RAIL_CONTENT_ID}
-          aria-label={collapsed ? "Expand sources rail" : "Collapse sources rail"}
           onClick={onToggle}
-          className="ml-auto hidden rounded-sm px-1.5 py-1 text-sm text-faint transition-colors hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:inline-flex"
-        >
-          {collapsed ? "»" : "«"}
-        </button>
+          className="ml-auto hidden md:inline-flex"
+        />
       </div>
 
       {collapsed && !mobileOpen ? null : files.length === 0 ? (
@@ -232,6 +240,7 @@ export function SourceRail({
         >
           {files.map((file) => {
             const active = file.key === activeFileId;
+            const dots = railStageDots(newest.get(file.key));
             return (
               <li key={file.key}>
                 <Link
@@ -239,12 +248,28 @@ export function SourceRail({
                   aria-current={active ? "page" : undefined}
                   className={railRowClass(active)}
                 >
-                  <span className="min-w-0 flex-1 truncate">{file.filename}</span>
-                  {file.format_id ? (
-                    <span className="shrink-0 rounded bg-well px-1 py-0.5 font-mono text-[0.65rem] uppercase text-muted">
-                      {file.format_id}
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate">{file.filename}</span>
+                      {file.format_id ? (
+                        <span className="shrink-0 rounded bg-well px-1 py-0.5 font-mono text-[0.65rem] uppercase text-muted">
+                          {file.format_id}
+                        </span>
+                      ) : null}
                     </span>
-                  ) : null}
+                    <span className="flex items-center gap-2" data-testid="rail-stage-dots">
+                      <span aria-hidden="true" className="flex gap-0.5">
+                        {dots.marks.map((mark, i) => (
+                          <span
+                            key={STAGE_TITLES[i]}
+                            data-mark={mark}
+                            className={`h-1.5 w-1.5 rounded-full ${MARK_CLASS[mark]}`}
+                          />
+                        ))}
+                      </span>
+                      <span className="text-xs text-faint">{dots.label}</span>
+                    </span>
+                  </span>
                 </Link>
               </li>
             );

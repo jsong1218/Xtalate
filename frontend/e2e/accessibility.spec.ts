@@ -77,32 +77,34 @@ test("the workspace shell has no serious accessibility violations (UIR-S6)", asy
   page,
   request,
 }) => {
-  // The file-centric workspace shell under the new IA: the source rail + tab bar (Inspect/…), a
-  // tab's real content, and the reserved "coming later" seams — the whole `/f/[id]` layout an axe
-  // sweep must judge as one surface (the S6 final a11y pass, serious+critical zero, matching the
-  // M63-S2 posture). A live upload feeds the rail its filename/counts.
+  // The bench shell (pipeline bench S1): the Sources rail with its stage dots, the toolbar, the
+  // page's real content, the drawer tab strip, and one open drawer — the whole `/f/[id]` layout an
+  // axe sweep must judge as one surface (serious+critical zero, matching the M63-S2 posture). A
+  // live upload feeds the rail its filename.
   const fileId = await uploadFixture(request, FIXTURES.workedExample);
   await page.goto(`/f/${fileId}`);
-  // Hydration-readiness gate (v2.0 addendums Task 13): the per-file `aside[aria-label="Source
-  // file"]` this used to wait on was absorbed into the Inspector/Toolbar (Task 9's reconciliation
-  // note) and no longer exists. The Inspect tab's own "Detected <format>" line is the same
-  // signal — real content has replaced the "Inspecting…" stub, so the whole layout under test has
-  // hydrated — for the exact route the axe scan below runs against.
+  // Hydration-readiness gate (v2.0 addendums Task 13): the Inspect page's own "Detected <format>"
+  // line means real content has replaced the "Inspecting…" stub, so the layout under test has
+  // hydrated, for the exact route the axe scan below runs against.
   await expect(page.getByText(/^Detected\s/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("future-seams")).toBeVisible();
 
-  const violations = await seriousViolations(page);
-  expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
+  const closed = await seriousViolations(page);
+  expect(closed, JSON.stringify(closed, null, 2)).toEqual([]);
+
+  await page.getByRole("tablist", { name: "Drawers" }).getByRole("tab", { name: "Provenance" }).click();
+  await expect(page.getByRole("complementary", { name: "Provenance" })).toBeVisible();
+  const open = await seriousViolations(page);
+  expect(open, JSON.stringify(open, null, 2)).toEqual([]);
 });
 
 test("the collapsed mobile shell has no serious accessibility violations, open or closed (v2.0 addendums Task 13)", async ({
   page,
   request,
 }) => {
-  // Below `md`/`lg`/`sm` the Sources rail, Inspector, and toolbar verbs all move behind their own
-  // toggles (design spec §"Region behaviors & responsiveness") — this scans both the closed state
-  // (toggles present, panels absent) and the opened state (an overlay panel plus its backdrop) for
-  // the same barrier categories the desktop shell is held to.
+  // Below `md`/`sm` the Sources rail and toolbar verbs move behind their own toggles, and below
+  // 1024 px an open drawer is a modal sheet (redesign §7) — this scans the closed state (toggles
+  // present, panels absent) and each opened state (an overlay or sheet plus its backdrop) for the
+  // same barrier categories the desktop shell is held to.
   const fileId = await uploadFixture(request, FIXTURES.workedExample);
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto(`/f/${fileId}`);
@@ -113,6 +115,11 @@ test("the collapsed mobile shell has no serious accessibility violations, open o
   await page.getByRole("button", { name: /^show sources$/i }).click();
   await expect(page.getByRole("navigation", { name: "Sources" })).toBeVisible();
   expect(await seriousViolations(page), "sources open").toEqual([]);
+  await page.getByRole("button", { name: /^hide sources$/i }).click();
+
+  await page.getByRole("tablist", { name: "Drawers" }).getByRole("tab", { name: "Raw" }).click();
+  await expect(page.getByRole("dialog", { name: "Raw" })).toBeVisible();
+  expect(await seriousViolations(page), "drawer sheet open").toEqual([]);
 });
 
 test("the Compare tab's viewer chrome has no serious accessibility violations (M63-S2)", async ({

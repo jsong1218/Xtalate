@@ -7,13 +7,14 @@ import { API_URL } from "./support/api";
  * and per-scrub latency measured. The committed number that says whether the M61 budget is real.
  *
  * The trajectory is generated at run time — never committed (the golden-corpus discipline): a
- * deterministic synthetic extXYZ (10⁴ frames × 8 atoms, 20 Å cubic lattice) written inline here,
- * matching the corpus generator's shape (`tests/streaming/_generators.py`). The spike consumes it
- * through the real S1 endpoint and the dev spike surface's scrub harness.
+ * deterministic synthetic extXYZ written inline here, matching the corpus generator's shape
+ * (`tests/streaming/_generators.py`). The journey consumes it through the real ranged geometry
+ * endpoint and the production Structure route's scrubber (pipeline bench S1 removed the dev spike
+ * surface, D305).
  *
- * The scrub model is the M61 story: **client-side** window navigation on the spike surface, so all
- * scrubs share one JS context and each mount replaces the previous one (the old Mol* plugin is
- * disposed on unmount). Heap is sampled after an explicit GC per scrub (removing allocator noise);
+ * The scrub model is the M61 story: **client-side** jumps along the production slider, so all
+ * scrubs share one JS context. Each jump lands 1000 frames away, past any window the bounded store
+ * holds (`WINDOW_SIZE` = 8), so every scrub evicts and fetches a window. Heap is sampled after an explicit GC per scrub (removing allocator noise);
  * the flatness assertion is a **ceiling, not a rising line** — every scrub heap under a ceiling
  * above the baseline and the final scrub within a headroom of the first — so a per-mount leak or
  * an unbounded accumulation across scrubs fails the journey. Numbers are logged for the progress
@@ -39,19 +40,9 @@ function generateSpikeExtxyz(nFrames = 10_000): Buffer {
   return Buffer.from(lines.join("\n") + "\n", "utf-8");
 }
 
-/** The scrub windows, mirroring the spike surface's harness row. */
-const SCRUB_WINDOWS = [
-  "0:100",
-  "1000:1100",
-  "2000:2100",
-  "3000:3100",
-  "4000:4100",
-  "5000:5100",
-  "6000:6100",
-  "7000:7100",
-  "8000:8100",
-  "9000:9100",
-];
+/** The scrub targets: nine jumps forward across the trajectory, then back to the start. Each one
+ * lands outside the window the store currently holds, so it is a real evict-and-fetch. */
+const SCRUB_FRAMES = [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 0];
 
 /** The generous headrooms (a ceiling, not a rising line — a leak far below these still fails). */
 const CEILING_MIB_ABOVE_BASELINE = 128;
@@ -65,6 +56,9 @@ test("a generated 10⁴-frame trajectory scrubs with browser memory flat under a
   page,
   request,
 }) => {
+  // Ten evict-and-fetch scrubs on top of the upload and the first mount: more than the default
+  // per-test budget on a loaded runner.
+  test.setTimeout(180_000);
   // Seed the generated trajectory through the real API (the S1 endpoint serves it from live bytes).
   const spike = generateSpikeExtxyz();
   const upload = await request.post(`${API_URL}/v1/upload`, {
@@ -93,25 +87,26 @@ test("a generated 10⁴-frame trajectory scrubs with browser memory flat under a
   };
   const forceGc = (): Promise<void> => cdp.send("HeapProfiler.collectGarbage");
 
-  // Baseline: the spike surface at the default structure read (frame 0), then GC + sample.
+  // Baseline: the production Structure route at frame 0, then GC + sample.
   // ``domcontentloaded`` — the mounted selector below is the real readiness signal, and waiting
-  // for full ``load`` can stall on the dev server's first compile of the route.
-  await page.goto(`/dev/structure/${fileId}`, { waitUntil: "domcontentloaded" });
-  await expect(page.locator("[data-mounted=true]")).toBeVisible({ timeout: 60_000 });
+  // for full ``load`` can stall on a first compile of the route.
+  await page.goto(`/f/${fileId}/structure`, { waitUntil: "domcontentloaded" });
+  const mount = page.locator("[data-mounted=true]");
+  await expect(mount).toBeVisible({ timeout: 60_000 });
+  await expect(mount).toHaveAttribute("data-current-frame", "0");
+  const slider = page.getByRole("slider", { name: "Trajectory frame" });
+  await expect(slider).toBeVisible({ timeout: 30_000 });
   await forceGc();
   const baseline = await jsHeap();
 
-  // The sliding window: client-side scrubs across the trajectory (one JS context; each mount
-  // replaces the previous), sampling heap + latency after each window.
+  // The sliding window: client-side scrubs across the trajectory (one JS context), sampling heap
+  // and latency once the mount shows the target frame.
   const heaps: number[] = [];
   const latencies: number[] = [];
-  for (const window of SCRUB_WINDOWS) {
+  for (const frame of SCRUB_FRAMES) {
     const t0 = Date.now();
-    await page.getByRole("link", { name: window }).click();
-    await expect(
-      page.locator(`text=frames=${window}`).first(),
-    ).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator("[data-mounted=true]")).toBeVisible({ timeout: 60_000 });
+    await slider.fill(String(frame));
+    await expect(mount).toHaveAttribute("data-current-frame", String(frame), { timeout: 30_000 });
     latencies.push(Date.now() - t0);
     await forceGc();
     heaps.push(await jsHeap());

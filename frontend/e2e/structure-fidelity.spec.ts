@@ -37,10 +37,8 @@ test("a cell-less XYZ renders atoms in open space: no box, and the caption says 
   await expect(mount).toHaveAttribute("data-has-cell", "false");
   await expect(mount).toHaveAttribute("data-unitcell-drawn", "false");
   // The explicit caption — absence rendered as absence, never a fabricated box. Scoped to the
-  // Structure tab's own viewer chrome (`viewer-annotations`, StructureViewer.tsx): the workbench
-  // Inspector (v2.0 addendums Task 10) shows the *same* fact in its own "structure" enrichment on
-  // this route, by design (design spec §"Shell architecture" — "atom/cell props + legend
-  // [Structure]"), so an unscoped locator now matches both.
+  // viewer's own chrome (`viewer-annotations`, StructureViewer.tsx), so the assertion stays about
+  // the viewer even if another bench surface states the same fact on this route.
   const viewerAnnotations = page.getByTestId("viewer-annotations");
   await expect(viewerAnnotations.getByText(/declares no simulation cell/)).toBeVisible();
   // The legend lists exactly the file's elements (the icon+text a11y rule).
@@ -65,9 +63,8 @@ test("a celled POSCAR renders the unit-cell wireframe and its element legend", a
   await expect(mount).toHaveAttribute("data-has-cell", "true");
   await expect(mount).toHaveAttribute("data-unitcell-drawn", "true");
   await expect(page.getByText(/declares no simulation cell/)).toHaveCount(0);
-  // Scoped to the Structure tab's own viewer chrome (`viewer-annotations`): the workbench Inspector
-  // (Task 10) renders the same species legend in its "structure" enrichment on this route by design,
-  // so an unscoped `legend-row-*` locator matches both. Same reason as the cell-less test above.
+  // Scoped to the viewer's own chrome (`viewer-annotations`), for the same reason as the cell-less
+  // test above.
   const viewerAnnotations = page.getByTestId("viewer-annotations");
   await expect(viewerAnnotations.getByTestId("legend-row-Na")).toHaveText("Na");
   await expect(viewerAnnotations.getByTestId("legend-row-Cl")).toHaveText("Cl");
@@ -88,8 +85,7 @@ test("a celled CIF renders the unit-cell wireframe and its element legend", asyn
   await expect(mount).toBeVisible({ timeout: 60_000 });
   await expect(mount).toHaveAttribute("data-has-cell", "true");
   await expect(mount).toHaveAttribute("data-unitcell-drawn", "true");
-  // Scoped to the viewer's own legend, not the Inspector's structure enrichment — see the POSCAR
-  // test above.
+  // Scoped to the viewer's own legend — see the POSCAR test above.
   const viewerAnnotations = page.getByTestId("viewer-annotations");
   await expect(viewerAnnotations.getByTestId("legend-row-Zn")).toHaveText("Zn");
   await expect(viewerAnnotations.getByTestId("legend-row-O")).toHaveText("O");

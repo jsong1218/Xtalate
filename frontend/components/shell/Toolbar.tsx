@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CommandPaletteTrigger } from "@/components/command/CommandPaletteTrigger";
 import { NotifyToggle } from "@/lib/notify/NotifyPreferenceProvider";
+import { activeFileIdFrom } from "@/lib/workspace/activeFile";
 import { ThemeControl } from "./ThemeControl";
 import { Wordmark } from "./Wordmark";
 
@@ -49,7 +50,7 @@ import { Wordmark } from "./Wordmark";
  * only mounted while open (not CSS-hidden duplicates), so there is never a second same-named
  * "Open / Upload"/"Convert" control in the accessibility tree at once — the `sm:hidden` button and
  * the `hidden sm:flex` nav are mutually exclusive by breakpoint, exactly like
- * `SourceRail`/`Inspector`'s own mobile toggles.
+ * `SourceRail`'s own mobile toggle.
  */
 
 const GLOBAL_DESTINATIONS: { href: string; label: string }[] = [
@@ -61,13 +62,6 @@ const GLOBAL_DESTINATIONS: { href: string; label: string }[] = [
 const linkClass =
   "rounded-sm text-muted transition-colors hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-wb-toolbar";
 
-/** Extracts the active `file_id` from a `/f/<id>/...` pathname, or `null` off that route. */
-function activeFileIdFrom(pathname: string | null): string | null {
-  if (!pathname) return null;
-  const match = pathname.match(/^\/f\/([^/]+)/);
-  return match ? match[1] : null;
-}
-
 export function Toolbar() {
   const pathname = usePathname();
   const fileId = activeFileIdFrom(pathname);
@@ -75,7 +69,7 @@ export function Toolbar() {
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Dismiss the overflow disclosure on Escape or an outside click — the two affordances a user
-  // expects from a popover, and the ones the SourceRail/Inspector overlays already provide. The
+  // expects from a popover, and the ones the SourceRail overlay and the drawer sheet already provide. The
   // wrapper below carries `moreRef`, so a click on the toggle button (inside it) toggles rather than
   // double-fires a close.
   const moreRef = useRef<HTMLDivElement>(null);

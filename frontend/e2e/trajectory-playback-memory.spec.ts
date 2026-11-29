@@ -3,7 +3,7 @@ import { API_URL } from "./support/api";
 
 /**
  * The M61-S3 measurement (growing from `geometry-spike.spec.ts`): **playback** of a generated
- * 10⁴-frame trajectory through the dev spike surface's scrubber, with browser JS heap sampled via
+ * 10⁴-frame trajectory through the production Structure route's scrubber, with browser JS heap sampled via
  * CDP `Runtime.getHeapUsage` while the scrubber **plays** (advances one frame per interval across
  * the whole trajectory). The impl-plan §3 go/no-go — "memory bound measured, not eyeballed": the
  * client-side sliding window (`D236`) must hold browser memory **flat** under sustained animation,
@@ -15,8 +15,9 @@ import { API_URL } from "./support/api";
  * window and cannot fit under the 1 MiB ceiling) comes from the Python benchmark
  * (`geometry_endpoint_high_atoms`), measured-not-gated — not this journey.
  *
- * The dev surface passes a fast play interval (80 ms) so a single Play press crosses ~four
- * windows per second of sustained animation in one JS context. Heap is sampled after an explicit
+ * Playback runs at the production step (600 ms; pipeline bench S1 removed the dev surface and its
+ * fast interval, D305), so a window of 8 frames slides about every 5 s. The samples are spaced to
+ * match: each one is taken after roughly one more window slide. Heap is sampled after an explicit
  * GC per sample (removing allocator noise); flatness is a ceiling, not a rising line — every
  * playback sample under a ceiling above the baseline, and the last within a headroom of the
  * first — so an unbounded accumulation across window slides fails the journey. Numbers are logged
@@ -43,8 +44,7 @@ const HEADROOM_MIB_FIRST_TO_LAST = 32; // the last within this of the first (fla
 
 /** How far playback must advance to prove a real window slide happened (prefetch, no stall).
  * WINDOW_SIZE = 8, so advancing past one window means the bounded store slid and the next window
- * fed the viewer. The CDP `collectGarbage` per sample stalls the 80 ms step clock measurably, so
- * a run crosses ~2 windows in the ~3.5 s sampling window — this must not demand more than that. */
+ * fed the viewer. At 600 ms a step that is about 5.4 s of playback. */
 const MIN_FRAMES_ADVANCED = 9; // past WINDOW_SIZE = 8: at least one window boundary crossed
 
 test.use({ launchOptions: { args: ["--enable-precise-memory-info"] } });
@@ -53,6 +53,8 @@ test("playback of a generated 10⁴-frame trajectory holds browser memory flat (
   page,
   request,
 }) => {
+  // ~5.4 s to cross the first window, then four samples ~5 s apart, on top of upload and mount.
+  test.setTimeout(180_000);
   const spike = generatePlaybackExtxyz();
   const upload = await request.post(`${API_URL}/v1/upload`, {
     multipart: {
@@ -72,8 +74,8 @@ test("playback of a generated 10⁴-frame trajectory holds browser memory flat (
   expect(first.status(), await first.text()).toBe(200);
   expect((await first.json()).frame_count).toBe(10_000);
 
-  // The dev spike surface mounts the scrubber over the full trajectory with a fast play interval.
-  await page.goto(`/dev/structure/${fileId}`, {
+  // The production Structure route mounts the scrubber over the full trajectory.
+  await page.goto(`/f/${fileId}/structure`, {
     waitUntil: "domcontentloaded",
   });
   await expect(page.locator("[data-mounted=true]")).toBeVisible({
@@ -97,19 +99,17 @@ test("playback of a generated 10⁴-frame trajectory holds browser memory flat (
   const startFrame = Number(await mount.getAttribute("data-current-frame"));
 
   // Play across the trajectory. Advancement is proven by polling the live frame counter WHILE
-  // playing — decoupled from the GC-stalled sampling loop below (v2.0 addendums; item 8). The old
-  // single read *after* Pause conflated "did playback move" with "how far did it get in a fixed
-  // wall-clock budget"; the per-sample `collectGarbage` stalls the 80 ms step clock enough that a
-  // loaded runner crossed only ~7 frames and failed a `> 9` check that was never about timing. The
-  // poll instead waits (generously) for the frame to cross a window boundary, which is the real
-  // signal: the bounded store slid and the next window fed the viewer.
+  // playing — decoupled from the GC-stalled sampling loop below (v2.0 addendums; item 8). A single
+  // read *after* Pause would conflate "did playback move" with "how far did it get in a fixed
+  // wall-clock budget". The poll instead waits (generously) for the frame to cross a window
+  // boundary, which is the real signal: the bounded store slid and the next window fed the viewer.
   await play.click();
   await expect
     .poll(
       async () =>
         Number(await mount.getAttribute("data-current-frame")) - startFrame,
       {
-        timeout: 30_000,
+        timeout: 45_000,
       },
     )
     .toBeGreaterThan(MIN_FRAMES_ADVANCED);
@@ -117,7 +117,7 @@ test("playback of a generated 10⁴-frame trajectory holds browser memory flat (
   const samples: number[] = [];
   const sampleMarks: number[] = [];
   for (let i = 0; i < 4; i++) {
-    await page.waitForTimeout(750); // ~9 frames / ~1 window per 750 ms at 80 ms/step
+    await page.waitForTimeout(5_000); // ~8 frames / ~1 window per 5 s at 600 ms/step
     await forceGc();
     samples.push(await jsHeap());
     sampleMarks.push(Number(await mount.getAttribute("data-current-frame")));
@@ -128,7 +128,7 @@ test("playback of a generated 10⁴-frame trajectory holds browser memory flat (
   const heapMiB = (b: number) => Math.round(b / (1024 * 1024));
   console.log(
     JSON.stringify({
-      playback: { frames: 10_000, atoms: 1, play_interval_ms: 80 },
+      playback: { frames: 10_000, atoms: 1, play_interval_ms: 600 },
       baseline_heap_mib: heapMiB(baseline),
       playback_sample_heaps_mib: samples.map(heapMiB),
       sample_current_frames: sampleMarks,

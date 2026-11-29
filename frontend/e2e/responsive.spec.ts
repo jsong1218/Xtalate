@@ -66,14 +66,13 @@ test("no wizard page scrolls sideways on a phone, inventory table included", asy
 });
 
 /**
- * The workbench collapse rules (v2.0 addendums Task 13; design spec §"Region behaviors &
- * responsiveness": "below `md`, the Sources rail and Inspector collapse to icon rails / are hidden
- * behind toggles ... The center is never hidden"). Below their respective breakpoints, the rail and
- * inspector are not merely CSS-dimmed — they are outside the accessibility tree entirely
- * (`display:none`, so `getByRole` finds nothing) until their own reachable toggle opens them as an
- * overlay; the center content is visible throughout.
+ * The workbench collapse rules (v2.0 addendums Task 13; pipeline bench S1, redesign §7). Below `md`
+ * the Sources rail is outside the accessibility tree entirely (`display:none`, so `getByRole` finds
+ * nothing) until its own reachable toggle opens it as an overlay. Below 1024 px the drawer tabs stay
+ * on the right edge as icons, and an open drawer is a modal sheet named by its tab rather than a
+ * side column. The center content is visible throughout.
  */
-test("the Sources rail and Inspector collapse behind reachable toggles below their breakpoints", async ({
+test("the Sources rail and the drawers stay reachable below their breakpoints", async ({
   page,
   request,
 }) => {
@@ -98,19 +97,19 @@ test("the Sources rail and Inspector collapse behind reachable toggles below the
   await page.getByRole("button", { name: /^hide sources$/i }).click();
   await expect(sourcesNav).toBeHidden();
 
-  // Inspector: same pattern, its own breakpoint (`lg`) and its own toggle.
-  const showInspector = page.getByRole("button", { name: /^show inspector$/i });
-  await expect(showInspector).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "Inspector" })).toBeHidden();
-  await showInspector.click();
-  const inspectorAside = page.getByRole("complementary", { name: "Inspector" });
-  await expect(inspectorAside).toBeVisible();
-  await expect(page.getByRole("button", { name: /^hide inspector$/i })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-  await page.getByRole("button", { name: /^hide inspector$/i }).click();
-  await expect(inspectorAside).toBeHidden();
+  // Drawers: the tab strip is still there, and a tab opens a modal sheet, not a side column.
+  const drawerTabs = page.getByRole("tablist", { name: "Drawers" });
+  await expect(drawerTabs).toBeVisible();
+  const rawTab = drawerTabs.getByRole("tab", { name: "Raw" });
+  await rawTab.click();
+  const sheet = page.getByRole("dialog", { name: "Raw" });
+  await expect(sheet).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Raw" })).toHaveCount(0);
+  await expect(page).toHaveURL(/[?&]drawer=raw\b/);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(page).not.toHaveURL(/drawer=/);
+  await expect(rawTab).toBeFocused();
 
   // The center region was never hidden by any of the above.
   await expect(page.getByText(/^Detected\s/)).toBeVisible();
@@ -147,7 +146,7 @@ test("the toolbar condenses its verbs into an overflow disclosure on a narrow vi
   // CSS-hidden duplicate of the wide-viewport nav's own link (which is `display:none` below `sm`).
   await expect(page.getByRole("link", { name: /open.*upload/i })).toHaveCount(1);
 
-  // Escape dismisses the disclosure (parity with the rail/inspector overlays; Task 13 review fix).
+  // Escape dismisses the disclosure (parity with the rail overlay and the drawer sheet; Task 13 review fix).
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");

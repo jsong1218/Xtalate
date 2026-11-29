@@ -34,9 +34,8 @@ export interface TrajectoryScrubberProps {
    */
   isLarge?: boolean;
   /**
-   * Playback step interval (M61-S3). The production default is {@link PLAY_INTERVAL_MS}; the dev
-   * spike harness passes a fast value so a playback heap-measurement journey crosses many windows
-   * quickly. Never a production branch — the default keeps the fixed rate everywhere else.
+   * Playback step interval (M61-S3). Every production caller uses the default
+   * {@link PLAY_INTERVAL_MS}; only this component's unit test passes a shorter value.
    */
   playIntervalMs?: number;
   /**

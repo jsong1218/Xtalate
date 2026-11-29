@@ -30,7 +30,7 @@ async function uploadToConvertTab(page: Page, file: string) {
   await expect(page.getByText(/Detected/i)).toBeVisible({ timeout: 30_000 });
   // The old per-file rail's "Convert →" CTA was absorbed into the workbench's own Convert tab
   // (v2.0 addendums Task 9's reconciliation note) — the workspace tab strip is the guided spine now.
-  await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Convert" }).click();
+  await page.getByRole("navigation", { name: "File actions" }).getByRole("link", { name: "Convert" }).click();
   await expect(page.getByTestId("repair-picker")).toBeVisible();
 }
 

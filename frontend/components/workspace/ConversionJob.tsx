@@ -121,25 +121,25 @@ export function ConversionJob({
 
   if (job.isError) {
     return (
-      <main className="space-y-4">
+      <div className="space-y-4">
         {back ? <BackLink href={back.href} label={back.label} /> : null}
         <ErrorEnvelope
           envelope={toErrorEnvelope(job.error, "NETWORK_ERROR", "Could not reach this job.")}
         />
         <StartOver />
-      </main>
+      </div>
     );
   }
 
   const envelope = job.data;
   if (!envelope) {
     return (
-      <main className="space-y-6">
+      <div className="space-y-6">
         {back ? <BackLink href={back.href} label={back.label} /> : null}
         <p role="status" className="text-muted">
           Loading this conversion…
         </p>
-      </main>
+      </div>
     );
   }
 
@@ -155,7 +155,7 @@ export function ConversionJob({
   const report = result?.conversion_report;
 
   return (
-    <main className="space-y-6">
+    <div className="space-y-6">
       {back ? <BackLink href={back.href} label={back.label} /> : null}
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">
@@ -374,6 +374,6 @@ export function ConversionJob({
           {cancelError ? <ErrorEnvelope envelope={cancelError} /> : null}
         </div>
       ) : null}
-    </main>
+    </div>
   );
 }

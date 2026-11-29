@@ -67,11 +67,11 @@ test("the conversion can be chosen and started with the keyboard", async ({ page
   await page.waitForURL("**/f/**");
   await expect(page.getByText(/Detected\s+Extended XYZ/i)).toBeVisible({ timeout: 30_000 });
 
-  // Advance the guided spine with the Convert tab — focus it and press Enter (keyboard, no mouse).
-  // The old per-file rail's "Convert →" CTA was absorbed into the workbench's own Convert tab
-  // (v2.0 addendums Task 9's reconciliation note) — the workspace tab strip is the guided spine now.
+  // Advance the guided spine with the toolbar's Convert link — focus it and press Enter (keyboard,
+  // no mouse). The workspace tab strip is gone (pipeline bench S1); the "File actions" nav carries
+  // the per-file Convert entry point.
   const convertCta = page
-    .getByRole("navigation", { name: "Workspace" })
+    .getByRole("navigation", { name: "File actions" })
     .getByRole("link", { name: "Convert" });
   await convertCta.focus();
   await page.keyboard.press("Enter");
@@ -165,8 +165,10 @@ test("the Structure/Compare tab control switches tabs by keyboard (M63-S2)", asy
   const conversionId = String((done.result as { conversion_id: string }).conversion_id);
 
   await page.goto(`/f/${fileId}/report/${conversionId}`);
-  const structureTab = page.getByRole("tab", { name: "Structure" });
-  const compareTab = page.getByRole("tab", { name: "Compare" });
+  // Scoped to the report's own tablist: the bench's "Drawers" tablist also has a "Structure" tab.
+  const viewerTabs = page.getByRole("tablist", { name: "Structure and Compare" });
+  const structureTab = viewerTabs.getByRole("tab", { name: "Structure" });
+  const compareTab = viewerTabs.getByRole("tab", { name: "Compare" });
   await expect(compareTab).toBeVisible({ timeout: 30_000 });
 
   // Keyboard-switch to Compare: focus the tab control (a real button) and activate it with Enter;

@@ -127,7 +127,7 @@ export function ConversionRecord({
 
   if (query.isError) {
     return (
-      <main className="space-y-4">
+      <div className="space-y-4">
         {!inWorkspace ? <BackLink href="/history" label="History" /> : null}
         <ErrorEnvelope
           envelope={toErrorEnvelope(query.error, "NETWORK_ERROR", "Could not load this conversion.")}
@@ -135,18 +135,18 @@ export function ConversionRecord({
         <Link href="/" className="text-sm text-muted underline">
           Start a new conversion
         </Link>
-      </main>
+      </div>
     );
   }
 
   const record = query.data as ConversionRecordModel | undefined;
   if (!record) {
     return (
-      <main>
+      <div>
         <p role="status" className="text-muted">
           Loading this conversion record…
         </p>
-      </main>
+      </div>
     );
   }
 
@@ -159,7 +159,7 @@ export function ConversionRecord({
     : { href: "/history", label: "History" };
 
   return (
-    <main className="space-y-6">
+    <div className="space-y-6">
       {!inWorkspace ? <BackLink href={back.href} label={back.label} /> : null}
       {/* 1. Outcome header — quantitative, never celebratory. */}
       <header className="space-y-2">
@@ -328,6 +328,6 @@ export function ConversionRecord({
           {fileId ? "Convert again with different choices" : "Convert another file"}
         </Link>
       </nav>
-    </main>
+    </div>
   );
 }

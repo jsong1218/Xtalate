@@ -191,9 +191,9 @@ function checkTheme(theme: string, block: () => string) {
       ["text-body", "surface-muted"], // the Compare RMSD overlay caption on its well fill
       ["text-muted", "surface"], // the species-legend rows and the cell-less caption
       // The metadata chip: `text-muted` on the `bg-well` fill — the app-wide inert-chip pairing
-      // (RecentsStrip source note + format tag, JobPhase, DecisionCard, SamplePicker, the report
+      // (the rail's format tag, JobPhase, DecisionCard, SamplePicker, the report
       // panels, PresetManager, …). `text-faint` on this same fill only reaches ~4.34:1 light /
-      // ~4.04:1 dark, so it is *not* legible here — the whole-page axe scan caught a RecentsStrip
+      // ~4.04:1 dark, so it is *not* legible here — the whole-page axe scan caught a recents
       // chip that used it; guarding the canonical `text-muted` pair keeps that from recurring.
       ["text-muted", "surface-muted"],
       ["cb-preserve", "surface-muted"],

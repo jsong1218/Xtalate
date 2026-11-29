@@ -48,7 +48,7 @@ export default async function FormatDetailPage({
   if (format === null) notFound();
 
   return (
-    <main className="space-y-6">
+    <div className="space-y-6">
       <BackLink href="/formats" label="All formats" />
       {format ? (
         <FormatDetail format={format} />
@@ -58,6 +58,6 @@ export default async function FormatDetailPage({
           be reached.
         </p>
       )}
-    </main>
+    </div>
   );
 }

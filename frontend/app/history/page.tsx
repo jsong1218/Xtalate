@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function HistoryPage() {
   return (
-    <main className="space-y-6">
+    <div className="space-y-6">
       <BackLink href="/" label="Home" />
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">History</h1>
@@ -30,6 +30,6 @@ export default function HistoryPage() {
       </header>
 
       <HistoryTable />
-    </main>
+    </div>
   );
 }

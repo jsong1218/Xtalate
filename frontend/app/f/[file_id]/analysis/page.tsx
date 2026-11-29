@@ -42,7 +42,7 @@ export default function AnalysisTabPage() {
   const running = analysis.state.status === "running";
 
   return (
-    <main className="space-y-5">
+    <div className="space-y-5">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Analysis</h1>
         <p className="max-w-2xl text-sm text-muted">
@@ -115,6 +115,6 @@ export default function AnalysisTabPage() {
           />
         </section>
       ) : null}
-    </main>
+    </div>
   );
 }

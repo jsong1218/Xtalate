@@ -1,26 +1,28 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { Kbd } from "@/components/ui/Kbd";
+import { jobQuery } from "@/lib/api/queries";
 import { useInspection } from "@/lib/api/useInspection";
+import { activeFileIdFrom } from "@/lib/workspace/activeFile";
 
 /**
  * The workbench status bar (bottom row of `WorkbenchLayout`, design spec §"Shell architecture" —
  * Status bar row: "file · format · atoms · frames · job state · demo/auto-expire indicator").
  *
- * Task 7 stubbed this as a bare landmark; this task fills it in, following the same self-contained
- * pattern `Toolbar` (Task 8) and `Inspector` (Task 10) already established: no props from
- * `WorkbenchLayout`, the active file id is derived from `usePathname()`, and the file facts come
- * from the *same* `useInspection(fileId)` hook the Inspector and the Inspect tab already call — one
- * request per file id, deduped by react-query, never a bespoke fetch here.
+ * Self-contained like `Toolbar`: no props from `WorkbenchLayout`. The active file id comes from
+ * `usePathname()` through the shared `activeFileIdFrom`, and the file facts from the *same*
+ * `useInspection(fileId)` hook the Inspect page calls — one request per file id, deduped by
+ * react-query, never a bespoke fetch here.
  *
- * **Job state is deliberately omitted.** The design row lists it, but there is no route-independent
- * way to reach it without inventing new wiring: a job id only exists as the `?job=` search param on
- * the Convert tab's own URL (`components/workspace/ConversionJob.tsx`'s `jobHref`), there is no
- * global "active job" store, and the Report/Structure/Analysis/overview routes carry no job id at
- * all. Reading `useSearchParams()` here and polling a second job query — for a fact that would be
- * blank on 4 of the 5 per-file routes — would be exactly the kind of fetch this component is asked
- * not to invent. So the status bar shows file · format · atoms · frames and stops there; wiring job
- * state in is left to whichever future task gives the workbench a shared "active job" concept.
+ * **Job state (pipeline bench S1).** While a conversion runs, its id is the `?job=` search param.
+ * The bar reads it and observes the *same* `jobQuery(jobId)` the Convert page's `ConversionJob`
+ * observes (one shared cache key, so no second poll), and says the state in a polite live region
+ * that is always mounted, so a change is announced without stealing focus. The bench's "stage N of
+ * 5" waits for the stage derivation in S2; guessing it from the route would be wrong once the
+ * routes collapse.
  *
  * The demo/auto-expire indicator is a compact, static hint — unlike the full `DemoBanner` (which
  * reads the live `/v1/limits` cap), the status bar only needs to say a session is ephemeral, so it
@@ -28,13 +30,54 @@ import { useInspection } from "@/lib/api/useInspection";
  * self-hosted instance renders neither.
  */
 
-/** Extracts the active `file_id` from a `/f/<id>/...` pathname, or `null` off that route — the
- *  same shape as `Toolbar`'s and `WorkbenchLayout`'s own `activeFileIdFrom` helpers, kept local to
- *  each caller since none of the three import from another. */
-function activeFileIdFrom(pathname: string | null): string | null {
-  if (!pathname) return null;
-  const match = pathname.match(/^\/f\/([^/]+)/);
-  return match ? match[1] : null;
+/** Plain words for each job state; an unknown state is shown as the engine spelled it. */
+const JOB_STATE_WORDS: Record<string, string> = {
+  queued: "Queued",
+  running: "Running",
+  awaiting_recovery: "Waiting for your decision",
+  completed: "Completed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  expired: "Expired",
+};
+
+function JobStateText({ jobId }: { jobId: string }) {
+  const job = useQuery(jobQuery(jobId));
+  if (job.isError) return <>Job status unavailable</>;
+  const state = job.data?.state;
+  if (!state) return <>Job: checking…</>;
+  return <>Job: {JOB_STATE_WORDS[state] ?? state}</>;
+}
+
+function JobStateFromUrl() {
+  const jobId = useSearchParams().get("job");
+  return jobId ? <JobStateText jobId={jobId} /> : null;
+}
+
+/** Always mounted, so screen readers hear each change; empty when no job is in the URL. */
+function JobState() {
+  return (
+    <span
+      aria-live="polite"
+      data-testid="statusbar-job-state"
+      className="shrink-0 whitespace-nowrap text-muted"
+    >
+      <Suspense fallback={null}>
+        <JobStateFromUrl />
+      </Suspense>
+    </span>
+  );
+}
+
+function ShortcutHint() {
+  return (
+    <span className="hidden shrink-0 items-center gap-1 text-faint sm:inline-flex">
+      <Kbd>⌘</Kbd>
+      <Kbd>K</Kbd>
+      <span className="sr-only">or Control K</span>
+      <span>commands</span>
+    </span>
+  );
 }
 
 function DemoIndicator() {
@@ -47,8 +90,8 @@ function DemoIndicator() {
   );
 }
 
-/** The file · format · atoms · frames facts, for the active file. Loading/error are rendered
- *  honestly (matching `Inspector`'s own `InspectionSummary` fallbacks) rather than a silent blank. */
+/** The file · format · atoms · frames facts, for the active file. Loading and error are rendered
+ *  honestly rather than as a silent blank. */
 function FileFacts({ fileId }: { fileId: string }) {
   const inspection = useInspection(fileId);
 
@@ -122,7 +165,11 @@ export function StatusBar() {
       ) : (
         <span data-testid="statusbar-ready">Ready</span>
       )}
-      <DemoIndicator />
+      <span className="flex shrink-0 items-center gap-4">
+        <JobState />
+        <DemoIndicator />
+        <ShortcutHint />
+      </span>
     </footer>
   );
 }

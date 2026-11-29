@@ -48,7 +48,7 @@ test("upload → convert → pause → decide → preview → record, the trajec
   //    path is unaffected: confirm → POST → awaiting_recovery → decision cards, exactly as before.
   //    The old per-file rail's "Convert →" CTA was absorbed into the workbench's own Convert tab
   //    (v2.0 addendums Task 9's reconciliation note) — the workspace tab strip is the guided spine.
-  await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Convert" }).click();
+  await page.getByRole("navigation", { name: "File actions" }).getByRole("link", { name: "Convert" }).click();
   await page.getByRole("button", { name: "VASP POSCAR", exact: true }).click();
   await page.getByRole("button", { name: /^Convert to VASP POSCAR$/ }).click();
   await expect(page.getByTestId("convert-confirm")).toBeVisible();

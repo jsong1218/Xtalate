@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Sheet } from "./Sheet";
 
@@ -87,4 +87,71 @@ describe("Sheet", () => {
     expect(screen.getByRole("button", { name: "bump 1" })).toBeTruthy();
     expect(document.activeElement).toBe(inner);
   });
+
+  it("traps Tab inside the panel", async () => {
+    render(
+      <Sheet open onClose={() => {}} title="Shortcuts">
+        <button type="button">first</button>
+        <button type="button">last</button>
+      </Sheet>,
+    );
+    screen.getByRole("button", { name: "last" }).focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close Shortcuts" }));
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "last" }));
+  });
+
+  it("closes only the topmost of two stacked sheets on Escape", async () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    render(
+      <>
+        <Sheet open onClose={outer} title="Outer">
+          <p>outer</p>
+        </Sheet>
+        <Sheet open onClose={inner} title="Inner">
+          <p>inner</p>
+        </Sheet>
+      </>,
+    );
+    await userEvent.keyboard("{Escape}");
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("gives two sheets with the same title distinct title ids", () => {
+    render(
+      <>
+        <Sheet open onClose={() => {}} title="Same">
+          <p>a</p>
+        </Sheet>
+        <Sheet open onClose={() => {}} title="Same">
+          <p>b</p>
+        </Sheet>
+      </>,
+    );
+    const ids = screen.getAllByRole("dialog").map((d) => d.getAttribute("aria-labelledby"));
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
+  it("falls back to returnFocusRef when it was opened with nothing focused", () => {
+    function Harness({ open }: { open: boolean }) {
+      const ref = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button ref={ref} type="button">
+            fallback
+          </button>
+          <Sheet open={open} onClose={() => {}} title="Shortcuts" returnFocusRef={ref}>
+            <p>body</p>
+          </Sheet>
+        </>
+      );
+    }
+    const { rerender } = render(<Harness open />);
+    rerender(<Harness open={false} />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "fallback" }));
+  });
 });
+

@@ -91,14 +91,14 @@ export default function ConvertTabPage() {
 
   if (jobId) {
     return (
-      <main>
+      <div>
         <ConversionJob jobId={jobId} fileId={fileId} />
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="space-y-6">
+    <div className="space-y-6">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Convert</h1>
         <p className="max-w-2xl text-sm text-muted">
@@ -142,6 +142,6 @@ export default function ConvertTabPage() {
           />
         </>
       )}
-    </main>
+    </div>
   );
 }

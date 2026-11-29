@@ -1,13 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { DrawerHost } from "@/components/drawers/DrawerHost";
 import { StatusBar } from "@/components/shell/StatusBar";
-import { Inspector } from "@/components/shell/Inspector";
 import { Toolbar } from "@/components/shell/Toolbar";
 import { SourceRail } from "@/components/shell/SourceRail";
 import { readJson, writeJson } from "@/lib/prefs/storage";
+import { activeFileIdFrom } from "@/lib/workspace/activeFile";
 
 /** The persisted Sources-rail collapse preference (a per-viewer QoL pref, like the theme). */
 const RAIL_COLLAPSED_KEY = "sources-rail-collapsed";
@@ -16,30 +17,24 @@ function isBoolean(v: unknown): v is boolean {
   return typeof v === "boolean";
 }
 
-/** Extracts the active `file_id` from a `/f/<id>/...` pathname, or `null` off that route — the
- * same shape as `Toolbar`'s own `activeFileIdFrom` helper, kept local to each caller rather than
- * shared, since neither imports the other. */
-function activeFileIdFrom(pathname: string | null): string | null {
-  if (!pathname) return null;
-  const match = pathname.match(/^\/f\/([^/]+)/);
-  return match ? match[1] : null;
-}
-
 /**
  * The workbench shell (v2.0 addendums, Task 7; design spec §"Shell architecture").
  *
  * A full-viewport CSS grid — toolbar (row 1, full width), then a middle row of
- * `[sources rail | center | inspector]`, then the status bar (row 3, full width). `{children}`
+ * `[sources rail | center | drawers]`, then the status bar (row 3, full width). `{children}`
  * (the routed page) renders into the center region, which carries the `#main-content` skip-link
  * target that used to live directly in `app/layout.tsx`.
  *
  * The sources rail is now the real, persistent `SourceRail` (Task 9) — it lives here once, for
  * every route, rather than being re-rendered per `/f/[file_id]` page. This component owns the two
  * pieces of state `SourceRail` is presentational over: the active file id (derived from the route)
- * and the collapsed flag (persisted like the app's other per-viewer prefs, e.g. the theme). The
- * inspector (`Inspector.tsx`, Task 10) and status bar (`StatusBar.tsx`, Task 11) are now both real,
- * self-contained components — like `SourceRail`, neither takes props from here; each derives its
- * own route context from `usePathname()`.
+ * and the collapsed flag (persisted like the app's other per-viewer prefs, e.g. the theme).
+ *
+ * The right-hand column is the `DrawerHost` (pipeline bench S1, redesign §4): a tab strip and at
+ * most one open drawer, shown only on a `/f/<id>` route. It reads `?drawer=` through
+ * `useSearchParams`, so it sits in a `<Suspense>` boundary; without one, every statically rendered
+ * page would bail out of static generation. This is the only `<main>` in the app: pages render
+ * `<div>`/`<section>` inside it.
  */
 export function WorkbenchLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -75,7 +70,7 @@ export function WorkbenchLayout({ children }: { children: ReactNode }) {
           (`bg-wb-toolbar` / `border-wb-hairline`) directly — no extra chrome layered here. */}
       <Toolbar />
 
-      {/* Middle row: sources rail | center | inspector. */}
+      {/* Middle row: sources rail | center | drawers. */}
       {/* `min-w-0`: this is also a row of the root grid above (`grid-rows-[auto_1fr_auto]`) — see
           `StatusBar.tsx`'s footer for why every row needs this. */}
       <div className="grid min-w-0 grid-cols-[auto_1fr_auto] overflow-hidden">
@@ -96,8 +91,14 @@ export function WorkbenchLayout({ children }: { children: ReactNode }) {
           <div className="mx-auto max-w-5xl px-4 py-8">{children}</div>
         </main>
 
-        {/* Inspector — middle-right, the real contextual panel (Task 10). */}
-        <Inspector />
+        {/* Drawers — middle-right, only on a file route. */}
+        {activeFileId ? (
+          <Suspense fallback={null}>
+            <DrawerHost fileId={activeFileId} />
+          </Suspense>
+        ) : (
+          <div />
+        )}
       </div>
 
       {/* Status bar — row 3, full width. */}
