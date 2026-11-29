@@ -27,20 +27,28 @@ describe("TargetPicker (Part 3 §4.3)", () => {
     expect(screen.queryByTestId("preflight-overlay")).not.toBeInTheDocument();
   });
 
-  it("overlays the carry / drop / recover prediction when a target is selected", () => {
+  it("shows the carry / drop / decide prediction as the field table when a target is selected", () => {
     renderPicker();
     fireEvent.click(screen.getByRole("button", { name: "VASP POSCAR" }));
 
-    const carry = screen.getByRole("region", { name: "Will carry" });
-    // lattice is present in the source and POSCAR-writable → it carries, it does not "need recovery".
-    expect(within(carry).getByText("Simulation cell (lattice vectors)")).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "Pre-flight prediction for VASP POSCAR" });
+    const rowOf = (label: string) => within(table).getByText(label).closest("tr") as HTMLElement;
+    // lattice is present in the source and POSCAR-writable → it carries, it does not need a decision.
+    expect(within(rowOf("Simulation cell (lattice vectors)")).getByText("Will carry")).toBeInTheDocument();
+    expect(within(rowOf("Atom masses")).getByText("Will drop")).toBeInTheDocument();
+    // extXYZ has cell + species, and one frame → POSCAR needs nothing decided, and says so.
+    expect(within(table).getByText("No decision needed.")).toBeInTheDocument();
+  });
 
-    const drop = screen.getByRole("region", { name: "Will drop" });
-    expect(within(drop).getByText("Atom masses")).toBeInTheDocument();
-
-    const recover = screen.getByRole("region", { name: "Will need recovery" });
-    // extXYZ has cell + species, and one frame → POSCAR needs nothing recovered.
-    expect(within(recover).getByText("No recovery needed.")).toBeInTheDocument();
+  it("orders the table outcome-first by default and by category on request", () => {
+    renderPicker();
+    fireEvent.click(screen.getByRole("button", { name: "VASP POSCAR" }));
+    const table = screen.getByRole("table", { name: "Pre-flight prediction for VASP POSCAR" });
+    const headings = () => within(table).getAllByRole("columnheader").map((h) => h.textContent ?? "");
+    expect(headings().some((h) => h.startsWith("Needs a decision"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Category" }));
+    expect(headings().some((h) => h.startsWith("Needs a decision"))).toBe(false);
+    expect(headings().some((h) => h.startsWith("Atoms"))).toBe(true);
   });
 
   it("opens an explicit confirm step before converting — no POST on the first click (B2)", () => {
@@ -54,7 +62,7 @@ describe("TargetPicker (Part 3 §4.3)", () => {
 
     const confirm = screen.getByTestId("convert-confirm");
     expect(within(confirm).getByRole("heading", { name: "Convert to VASP POSCAR?" })).toBeInTheDocument();
-    // The confirm content is the already-computed pre-flight preview (carry/drop/recover).
+    // The confirm content is the already-computed pre-flight preview (the field table).
     expect(within(confirm).getByTestId("preflight-overlay")).toBeInTheDocument();
     expect(within(confirm).getByText("Atom masses")).toBeInTheDocument();
     expect(within(confirm).getByRole("button", { name: "Convert" })).toBeInTheDocument();

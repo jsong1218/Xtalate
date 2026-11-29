@@ -32,7 +32,7 @@ test("cancelling a paused job shows that no report exists, not an empty one", as
   const { jobId, fileId } = await seedAwaitingRecoveryJob(request);
   seededJobId = jobId;
 
-  await page.goto(`/f/${fileId}/convert?job=${jobId}`);
+  await page.goto(`/f/${fileId}?job=${jobId}`);
 
   const cancelButton = page.getByRole("button", { name: /Cancel conversion/i });
   await expect(cancelButton).toBeVisible({ timeout: 30_000 });

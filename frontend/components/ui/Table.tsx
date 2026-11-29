@@ -56,9 +56,20 @@ export function Th({ children, numeric, className }: { children: ReactNode; nume
   );
 }
 
-export function Td({ children, numeric, className }: { children: ReactNode; numeric?: boolean; className?: string }) {
+export function Td({
+  children,
+  numeric,
+  className,
+  colSpan,
+}: {
+  children: ReactNode;
+  numeric?: boolean;
+  className?: string;
+  colSpan?: number;
+}) {
   return (
     <td
+      colSpan={colSpan}
       className={cx(
         "border-b border-line-soft px-2 py-1 align-top",
         numeric ? "text-right font-mono tabular-nums text-strong" : "text-left text-body",

@@ -69,7 +69,7 @@ test("flagship: a wrap_into_cell card converts and the record shows the ⟳ mark
   await page.getByRole("button", { name: /^Convert$/ }).click();
 
   // The job completes; the durable record is one link away.
-  await page.waitForURL(/\/f\/[^/]+\/convert/);
+  await page.waitForURL(/\/f\/[^/?]+\?(?:.*&)?job=/);
   const recordLink = page.getByRole("link", { name: /View the full record and download the file/i });
   await expect(recordLink).toBeVisible({ timeout: 30_000 });
   await recordLink.click();
@@ -117,7 +117,7 @@ test("a cell-less wrap cannot fabricate a box — it pauses to the existing miss
 
   // The repair blocks (the wrap needs a lattice to wrap into) and the job pauses to the wizard
   // the page already has — named honestly, never a fabricated box.
-  await page.waitForURL(/\/f\/[^/]+\/convert/);
+  await page.waitForURL(/\/f\/[^/?]+\?(?:.*&)?job=/);
   // Record the paused job so the afterEach frees its `max_concurrent_jobs` slot (it never resolves).
   pausedJobId = new URL(page.url()).searchParams.get("job") ?? undefined;
   await expect(
@@ -140,7 +140,7 @@ test("removing the repair card before submit yields a completely ordinary no-rep
   await page.getByRole("button", { name: /^Convert to Extended XYZ$/ }).click();
   await page.getByRole("button", { name: /^Convert$/ }).click();
 
-  await page.waitForURL(/\/f\/[^/]+\/convert/);
+  await page.waitForURL(/\/f\/[^/?]+\?(?:.*&)?job=/);
   const recordLink = page.getByRole("link", { name: /View the full record and download the file/i });
   await expect(recordLink).toBeVisible({ timeout: 30_000 });
   await recordLink.click();

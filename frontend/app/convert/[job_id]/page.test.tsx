@@ -150,11 +150,11 @@ describe("ConversionJobPage batch record (v1.5 M58-S2)", () => {
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute(
       "href",
-      `/f/${converted.file_id}/convert?job=${converted.child_job_id}`,
+      `/f/${converted.file_id}?job=${converted.child_job_id}`,
     );
     expect(links[1]).toHaveAttribute(
       "href",
-      `/f/${refused.file_id}/convert?job=${refused.child_job_id}`,
+      `/f/${refused.file_id}?job=${refused.child_job_id}`,
     );
     // The batch itself offers no download — each file's download lives on its own record.
     expect(screen.queryByRole("button", { name: /download/i })).not.toBeInTheDocument();
@@ -171,7 +171,7 @@ describe("ConversionJobPage batch record (v1.5 M58-S2)", () => {
     const answer = screen.getByRole("link", { name: /answer on this conversion's record/i });
     expect(answer).toHaveAttribute(
       "href",
-      `/f/${child.file_id}/convert?job=${child.job_id}`,
+      `/f/${child.file_id}?job=${child.job_id}`,
     );
     // The batch parent carries no recovery step of its own — nothing to decide here.
     expect(screen.queryByTestId("recovery-step")).not.toBeInTheDocument();

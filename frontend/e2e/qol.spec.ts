@@ -61,7 +61,7 @@ test("a sample file completes a conversion end-to-end via the normal upload path
   // tab (v2.0 addendums Task 9's reconciliation note) — the workspace tab strip is the guided
   // spine now.
   await page.getByRole("navigation", { name: "File actions" }).getByRole("link", { name: "Convert" }).click();
-  await expect(page.getByRole("heading", { name: "Convert", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^3\s*Target/, expanded: true })).toBeVisible();
   await page.getByRole("button", { name: "Plain XYZ", exact: true }).click();
   await page.getByRole("button", { name: /^Convert to Plain XYZ/ }).click();
   await page.getByRole("button", { name: "Convert", exact: true }).click();
@@ -83,7 +83,7 @@ test("a saved preset re-converts in one click (S4)", async ({ page }) => {
   await page.getByTestId("sample-diatomic").click();
   await page.waitForURL(/\/f\/[^/]+$/);
   await page.getByRole("navigation", { name: "File actions" }).getByRole("link", { name: "Convert" }).click();
-  await expect(page.getByRole("heading", { name: "Convert", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^3\s*Target/, expanded: true })).toBeVisible();
 
   // Choose VASP POSCAR (a lossy target for the extXYZ sample) and save it as a named preset.
   await page.getByRole("button", { name: "VASP POSCAR", exact: true }).click();
@@ -93,7 +93,7 @@ test("a saved preset re-converts in one click (S4)", async ({ page }) => {
 
   // One-click re-convert: the preset's Re-convert starts a fresh conversion (routes to the job).
   await page.getByRole("button", { name: "Re-convert" }).click();
-  await expect(page).toHaveURL(/convert\?job=/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/[?&]job=/, { timeout: 30_000 });
   // The re-launched job is the polled, completed conversion — its record link proves the convert ran.
   const recordLink = page.getByRole("link", { name: /View the full record and download the file/i });
   await expect(recordLink).toBeVisible({ timeout: 60_000 });

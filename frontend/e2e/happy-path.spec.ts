@@ -47,7 +47,7 @@ test("upload → inspect → convert → record → download, extXYZ to XYZ", as
   // 5. The live job on the workspace's Convert tab. The worker runs the job off the queue, so this
   //    polls to completion; when it lands, the durable record is one link away (the download
   //    deliberately lives only there).
-  await page.waitForURL(/\/f\/[^/]+\/convert/);
+  await page.waitForURL(/\/f\/[^/?]+\?(?:.*&)?job=/);
   const recordLink = page.getByRole("link", { name: /View the full record and download the file/i });
   await expect(recordLink).toBeVisible({ timeout: 30_000 });
   await recordLink.click();

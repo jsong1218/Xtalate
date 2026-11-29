@@ -91,10 +91,10 @@ export function ResolveAndRetry({
     // resolves, retries, and switches tabs should still hear the finish. Armed before routing, on
     // the submit that actually started the job, and consumed on the job's first terminal transition.
     armCompletionSignal(result.envelope.job_id);
-    // The new job lands on the source file's workspace Convert tab (UI redesign S2), exactly as
+    // The new job lands on the source file's bench (pipeline bench S2), exactly as
     // the file's own Convert submit does, so its record can offer this action again if it too
     // refuses — the file_id rides the workspace URL, not a query on a legacy route.
-    router.push(`/f/${fileId as string}/convert?job=${encodeURIComponent(result.envelope.job_id)}`);
+    router.push(`/f/${fileId as string}?job=${encodeURIComponent(result.envelope.job_id)}`);
   }
 
   return (

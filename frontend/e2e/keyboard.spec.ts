@@ -75,7 +75,7 @@ test("the conversion can be chosen and started with the keyboard", async ({ page
     .getByRole("link", { name: "Convert" });
   await convertCta.focus();
   await page.keyboard.press("Enter");
-  await page.waitForURL("**/convert");
+  await page.waitForURL(/[?&]stage=3\b/);
 
   // Select the target by focusing it and pressing Enter — the button reflects the choice via
   // aria-pressed, so a screen-reader user hears the selection, not just sees a color change.
@@ -93,7 +93,7 @@ test("the conversion can be chosen and started with the keyboard", async ({ page
   const finalConvert = page.getByRole("button", { name: /^Convert$/ });
   await expect(finalConvert).toBeFocused(); // focus lands on the confirm card's primary action
   await page.keyboard.press("Enter");
-  await page.waitForURL(/\/f\/[^/]+\/convert/);
+  await page.waitForURL(/\/f\/[^/?]+\?(?:.*&)?job=/);
 });
 
 test("the frame scrubber and the bonds toggle are keyboard-operable (M63-S2)", async ({

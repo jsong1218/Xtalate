@@ -28,8 +28,8 @@ test("the awaiting_recovery pause is rendered honestly, never as a silent defaul
   const { jobId, fileId } = await seedAwaitingRecoveryJob(request);
   seededJobId = jobId;
 
-  // The workspace's Convert tab hosts the paused job (UI redesign S2).
-  await page.goto(`/f/${fileId}/convert?job=${jobId}`);
+  // The file's bench hosts the paused job (pipeline bench S2).
+  await page.goto(`/f/${fileId}?job=${jobId}`);
 
   // Named, not hidden — the framing sentence with the machine state one glance away.
   await expect(

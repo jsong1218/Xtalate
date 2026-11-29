@@ -35,7 +35,6 @@ const KNOWN_DEBT: Record<Rule, string[]> = {
     "components/DownloadPanel.tsx",
     "components/ErrorEnvelope.tsx",
     "components/Provenance.tsx",
-    "components/TargetPicker.tsx",
     "components/command/CommandPalette.tsx",
     "components/history/HistoryTableView.tsx",
     "components/presets/PresetManager.tsx",
@@ -59,7 +58,6 @@ const KNOWN_DEBT: Record<Rule, string[]> = {
   spacing: [
     "app/f/[file_id]/analysis/page.tsx",
     "app/formats/page.tsx",
-    "components/TargetPicker.tsx",
     "components/formats/FormatDetail.tsx",
     "components/formats/FormatGuidePanel.tsx",
     "components/recovery/RecoveryStep.tsx",

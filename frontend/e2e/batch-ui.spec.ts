@@ -70,18 +70,18 @@ test("the batch record shows parent tallies and links into each child conversion
   await expect(tallies).toContainText("Refused");
 
   // Per-file links resolve to the ordinary child records, in manifest order — each on its own
-  // file's workspace Convert tab (UI redesign S2).
+  // file's bench (pipeline bench S2).
   const links = page.getByRole("link", { name: /view this file\u2019s conversion record/i });
   await expect(links).toHaveCount(2);
   await expect(links.first()).toHaveAttribute(
     "href",
-    `/f/${entries[0].file_id}/convert?job=${entries[0].child_job_id}`,
+    `/f/${entries[0].file_id}?job=${entries[0].child_job_id}`,
   );
 
   // Follow the converted child's link: the ordinary conversion record renders in its workspace.
   await links.first().click();
-  await page.waitForURL(new RegExp(`/f/${entries[0].file_id}/convert\\?job=${entries[0].child_job_id}`));
-  await expect(page.getByRole("heading", { name: "Conversion", exact: true })).toBeVisible();
+  await page.waitForURL(new RegExp(`/f/${entries[0].file_id}\\?job=${entries[0].child_job_id}`));
+  await expect(page.getByRole("button", { name: /^5\s*Report/, expanded: true })).toBeVisible({ timeout: 30_000 });
   // The child's durable record — where the download lives — is one link away.
   await expect(
     page.getByRole("link", { name: /view the full record and download the file/i }),
@@ -116,11 +116,11 @@ test("a paused child's awaiting_recovery is visible on its own record, reached f
   const card = page.getByRole("region", { name: "Waiting on a decision" });
   await expect(card).toContainText(/made no choice for any file/i);
   const answer = page.getByRole("link", { name: /answer on this conversion's record/i });
-  await expect(answer).toHaveAttribute("href", `/f/${child.file_id}/convert?job=${child.job_id}`);
+  await expect(answer).toHaveAttribute("href", `/f/${child.file_id}?job=${child.job_id}`);
 
   // The child's own record shows the interactive recovery step — the decision lives there, never
   // on the batch.
   await answer.click();
-  await page.waitForURL(new RegExp(`/f/${child.file_id}/convert\\?job=${child.job_id}`));
+  await page.waitForURL(new RegExp(`/f/${child.file_id}\\?job=${child.job_id}`));
   await expect(page.getByTestId("recovery-step")).toBeVisible();
 });

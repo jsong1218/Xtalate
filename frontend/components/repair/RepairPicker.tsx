@@ -4,7 +4,7 @@ import { useState } from "react";
 import { LossIcon } from "@/components/loss/icons";
 
 /**
- * The repair picker (v1.7 M66-S3, D257) — the pre-conversion step at `/f/[file_id]/convert` where
+ * The repair picker (v1.7 M66-S3, D257) — the pre-conversion step at the file bench's target stage (`/f/[file_id]?stage=3`) where
  * a user **asks for** repairs before committing the conversion.
  *
  * MASTER_SPEC Part 7 §6: "the Recovery UI *is* the repair UI's design system" — the added cards

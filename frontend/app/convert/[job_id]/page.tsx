@@ -6,7 +6,7 @@ import { ConversionJob } from "@/components/workspace/ConversionJob";
 
 /**
  * Legacy route (UI redesign S2, D244): the live job surface now lives at
- * `/f/[file_id]/convert?job=…` (the workspace's Convert tab). The job envelope carries no
+ * `/f/[file_id]?job=…` (the file bench, pipeline bench S2). The job envelope carries no
  * `file_id` on the wire (Part 6 §3.2), so this route can only resolve the workspace when the caller
  * handed one forward (`?file_id=`, as the app always does) — then it redirects. A bare bookmarked
  * job URL renders the job standalone (the same content, with a back affordance) rather than 404ing:
@@ -20,7 +20,7 @@ export default function LegacyConversionJobPage() {
 
   useEffect(() => {
     if (fileId) {
-      router.replace(`/f/${fileId}/convert?job=${encodeURIComponent(jobId)}`);
+      router.replace(`/f/${fileId}?job=${encodeURIComponent(jobId)}`);
     }
   }, [fileId, jobId, router]);
 

@@ -53,7 +53,7 @@ test("Cancel leaves no history row; Confirm is what records the conversion", asy
   await page.getByRole("button", { name: /^Convert$/ }).click();
 
   // The job completes on the Convert tab and the record appears in history.
-  await page.waitForURL(/\/f\/[^/]+\/convert/);
+  await page.waitForURL(/\/f\/[^/?]+\?(?:.*&)?job=/);
   await expect(
     page.getByRole("link", { name: /View the full record and download the file/i }),
   ).toBeVisible({ timeout: 30_000 });

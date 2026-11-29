@@ -56,7 +56,7 @@ test("upload → convert → pause → decide → preview → record, the trajec
 
   // 4. The live job on the workspace's Convert tab reaches the pause and renders it as the
   //    recovery step — named, with one card per decision, never a silent default.
-  await page.waitForURL(/\/f\/[^/]+\/convert/);
+  await page.waitForURL(/\/f\/[^/?]+\?(?:.*&)?job=/);
   pausedJobId = new URL(page.url()).searchParams.get("job") ?? undefined;
   await expect(
     page.getByRole("heading", { name: /needs \d+ decisions? before it can proceed/i }),

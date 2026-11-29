@@ -123,7 +123,7 @@ describe("Toolbar", () => {
     renderToolbar();
     expect(screen.getByRole("link", { name: /convert/i })).toHaveAttribute(
       "href",
-      "/f/file-42/convert",
+      "/f/file-42?stage=3",
     );
   });
 
@@ -132,7 +132,7 @@ describe("Toolbar", () => {
     renderToolbar();
     expect(screen.getByRole("link", { name: /convert/i })).toHaveAttribute(
       "href",
-      "/f/file-42/convert",
+      "/f/file-42?stage=3",
     );
   });
 

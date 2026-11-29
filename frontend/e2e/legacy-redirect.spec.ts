@@ -10,8 +10,9 @@ import { API_URL, seedAwaitingRecoveryJob, seedCompletedConversion } from "./sup
  *
  *     /files/[id]            → /f/[id]                     (server redirect → Inspect tab)
  *     /convert               → /                           (server redirect → landing upload)
- *     /convert/[job_id]      → /f/[id]/convert?job=…       (client redirect, ?file_id= handed forward)
+ *     /convert/[job_id]      → /f/[id]?job=…               (client redirect, ?file_id= handed forward)
  *     /conversions/[id]      → /f/[id]/report/[id]         (client redirect, ?file_id= or history lookup)
+ *     /f/[id]/convert        → /f/[id]?stage=3             (server redirect → the bench's Target stage)
  *
  * The job and conversion records carry no `file_id` on the wire (Part 6 §3.2 / §4.4), so the
  * client redirects resolve the file only when the caller handed it forward or history still maps
@@ -35,6 +36,13 @@ test("every legacy file URL redirects into the file's workspace", async ({ page,
   await page.goto(`/conversions/${conversionId}?file_id=${encodeURIComponent(fileId)}`);
   await page.waitForURL(`/f/${fileId}/report/${conversionId}`);
   await expect(page.getByRole("heading", { name: /^Converted —/ })).toBeVisible({ timeout: 30_000 });
+
+  // /f/[id]/convert (the pre-bench Convert tab) → the bench with its Target stage open.
+  await page.goto(`/f/${fileId}/convert`);
+  await page.waitForURL(`/f/${fileId}?stage=3`);
+  await expect(page.getByRole("button", { name: /^3\s*Target/, expanded: true })).toBeVisible({
+    timeout: 30_000,
+  });
 });
 
 test("a bare bookmarked /conversions/[id] resolves the file through history into the Report tab", async ({
@@ -59,7 +67,7 @@ test("a bare bookmarked /conversions/[id] resolves the file through history into
   await expect(page.getByRole("heading", { name: /^Converted —/ })).toBeVisible({ timeout: 30_000 });
 });
 
-test("a bookmarked /convert/[job_id] resolves into the workspace's Convert tab", async ({
+test("a bookmarked /convert/[job_id] resolves into the file's bench", async ({
   page,
   request,
 }) => {
@@ -67,6 +75,6 @@ test("a bookmarked /convert/[job_id] resolves into the workspace's Convert tab",
   const { jobId, fileId } = await seedAwaitingRecoveryJob(request);
 
   await page.goto(`/convert/${jobId}?file_id=${encodeURIComponent(fileId)}`);
-  await page.waitForURL(`/f/${fileId}/convert?job=${jobId}`);
+  await page.waitForURL(`/f/${fileId}?job=${jobId}`);
   await expect(page.getByTestId("recovery-step")).toBeVisible({ timeout: 30_000 });
 });

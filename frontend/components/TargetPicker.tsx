@@ -2,18 +2,19 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { LossIcon } from "@/components/loss/icons";
-import { Row } from "@/components/report/Row";
+import { FieldTable } from "@/components/bench/FieldTable";
 import { unlockAudio } from "@/lib/notify/completionSignal";
 import type { FormatCapabilities } from "@/lib/capabilities/types";
-import { buildPreflightPreview, type PreflightItem, type PreflightPreview } from "@/lib/preflight";
+import { buildPreflightPreview, type PreflightPreview } from "@/lib/preflight";
+import { predictionRows } from "@/lib/report/fieldTable";
 import type { DiscoveryReport } from "@/lib/report/types";
 
 /**
  * Target picker + pre-flight preview (MASTER_SPEC Part 3 §4.3, Part 7 §2; slice M28-S2).
  *
- * A grid of every write-capable format. Selecting one overlays the pre-flight preview — **will carry
- * / will drop / will need recovery** — computed client-side from the Discovery Report against that
+ * A grid of every write-capable format. Selecting one shows the pre-flight preview as the bench's
+ * field table in prediction mode (pipeline bench S2, D306): one row per field, **will carry / will
+ * drop / needs a decision**, computed client-side from the Discovery Report against that
  * target's write capabilities (`lib/preflight.ts`). This realizes **P5** in the UI: the user sees the
  * loss *before* committing bytes. It is labelled a prediction, because the binding account is the
  * Conversion Report the conversion itself returns; the preview is the fast, always-true skeleton.
@@ -43,71 +44,9 @@ const MODES: { value: "permissive" | "strict"; title: string; caption: string }[
   },
 ];
 
-function PreflightColumn({
-  title,
-  items,
-  kind,
-  emptyLabel,
-}: {
-  title: string;
-  items: PreflightItem[];
-  kind: "preserved" | "removed" | "assumption";
-  emptyLabel: string;
-}) {
-  return (
-    <section aria-label={title} className="rounded-md border border-line">
-      <h4 className="flex items-center gap-2 border-b border-line px-3 py-2 text-sm font-semibold text-strong">
-        <LossIcon kind={kind} />
-        {title}
-        <span className="text-faint">({items.length})</span>
-      </h4>
-      {items.length === 0 ? (
-        <p className="px-3 py-2 text-sm text-faint">{emptyLabel}</p>
-      ) : (
-        <ul className="divide-y divide-line-soft">
-          {items.map((item) => (
-            <Row
-              key={item.path ?? item.scenario ?? item.label}
-              kind={kind}
-              label={item.label}
-              detail={item.detail}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function PreflightOverlay({ preview }: { preview: PreflightPreview }) {
-  return (
-    <div className="space-y-3" data-testid="preflight-overlay">
-      <p className="text-sm text-muted">
-        A prediction of converting to <strong>{preview.targetFormatName}</strong>, from this file&rsquo;s
-        contents and the format&rsquo;s capabilities. The conversion returns the binding report.
-      </p>
-      <div className="grid gap-3 md:grid-cols-3">
-        <PreflightColumn
-          title="Will carry"
-          kind="preserved"
-          items={preview.carry}
-          emptyLabel="Nothing in this file maps to this format."
-        />
-        <PreflightColumn
-          title="Will drop"
-          kind="removed"
-          items={preview.drop}
-          emptyLabel="Nothing would be dropped."
-        />
-        <PreflightColumn
-          title="Will need recovery"
-          kind="assumption"
-          items={preview.recover}
-          emptyLabel="No recovery needed."
-        />
-      </div>
-    </div>
-  );
+  const rows = useMemo(() => predictionRows(preview), [preview]);
+  return <FieldTable mode="prediction" rows={rows} targetName={preview.targetFormatName} />;
 }
 
 export function TargetPicker({
@@ -115,6 +54,7 @@ export function TargetPicker({
   targets,
   onConvert,
   onSelection,
+  initialSelection,
 }: {
   discovery: DiscoveryReport;
   /** Write-capable formats (see `writableTargets`). */
@@ -123,9 +63,13 @@ export function TargetPicker({
   onConvert: (targetFormatId: string, mode: "permissive" | "strict") => void | Promise<void>;
   /** Report the currently selected (target, mode) — lets the hosting page offer preset-save (S4). */
   onSelection?: (selection: { target: string; mode: "permissive" | "strict" }) => void;
+  /** A selection to start from: the bench keeps it while stage 3 is folded, so reopening the stage
+   * shows the target its header already names (pipeline bench S2, D306). The confirm step is never
+   * restored: committing always takes a fresh, explicit click. */
+  initialSelection?: { target: string; mode: "permissive" | "strict" } | null;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mode, setMode] = useState<"permissive" | "strict">("permissive");
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelection?.target ?? null);
+  const [mode, setMode] = useState<"permissive" | "strict">(initialSelection?.mode ?? "permissive");
   // Set while the final Convert's POST is in flight (B2): the button disables so a second click
   // cannot submit a second job/record. On success the page routes away (this unmounts); on failure
   // it clears in the `finally`, and re-opening the confirm resets it either way.
@@ -159,7 +103,7 @@ export function TargetPicker({
   }, [confirming]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
         <h3 className="text-sm font-semibold text-strong">Convert to</h3>
         <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4" role="list">
@@ -199,7 +143,7 @@ export function TargetPicker({
         <section
           aria-label={`Confirm conversion to ${confirming.target.format_name}`}
           data-testid="convert-confirm"
-          className="space-y-4 rounded-lg border border-line-strong bg-surface p-4"
+          className="space-y-4 rounded-md border border-line-strong bg-wb-panel p-4"
         >
           <div className="space-y-1">
             <h3 className="text-base font-semibold text-strong">

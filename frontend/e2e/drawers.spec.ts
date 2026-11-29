@@ -76,7 +76,7 @@ test("the drawer resizes from the keyboard and remembers its width for the file"
   expect(Math.round(box?.width ?? 0)).toBe(720);
 
   // Leave the file with no `drawer` in the URL and come back: the drawer and its width return.
-  await page.goto(`/f/${fileId}/convert`);
+  await page.goto("/formats");
   await page.goto(`/f/${fileId}`);
   await expect(page.getByRole("complementary", { name: "Provenance" })).toBeVisible({
     timeout: 30_000,
@@ -90,7 +90,7 @@ test("the drawer resizes from the keyboard and remembers its width for the file"
   // Closing sticks: a later visit with no `drawer` stays closed.
   await page.getByRole("button", { name: "Close Provenance" }).click();
   await expect(page.getByRole("complementary")).toHaveCount(0);
-  await page.goto(`/f/${fileId}/convert`);
+  await page.goto("/formats");
   await page.goto(`/f/${fileId}`);
   await expect(page.getByText(/^Detected\s/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("complementary")).toHaveCount(0);

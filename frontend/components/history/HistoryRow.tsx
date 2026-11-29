@@ -83,7 +83,7 @@ export function HistoryRow({
           {item.file_id ? (
             <>
               <Link
-                href={`/f/${item.file_id}/convert`}
+                href={`/f/${item.file_id}?stage=3`}
                 className="text-sm text-body underline underline-offset-2 hover:text-strong"
               >
                 Re-convert

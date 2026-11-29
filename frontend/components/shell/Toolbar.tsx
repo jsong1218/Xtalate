@@ -22,7 +22,7 @@ import { Wordmark } from "./Wordmark";
  * actions"` nav landmark):
  *   - **Open / Upload** — always live, points at `/` where the landing dropzone lives (mirrors
  *     `AppHeader`'s pre-existing "Convert redirects to `/`" precedent).
- *   - **Convert** — jumps straight to the active file's convert route (`/f/[file_id]/convert`).
+ *   - **Convert** — opens the active file's bench on its target stage (`/f/[file_id]?stage=3`).
  *     There is no per-file id outside a `/f/[file_id]/*` route, so with no active file this renders
  *     as a disabled `<button>`, never a dead link.
  *
@@ -65,7 +65,7 @@ const linkClass =
 export function Toolbar() {
   const pathname = usePathname();
   const fileId = activeFileIdFrom(pathname);
-  const convertHref = fileId ? `/f/${fileId}/convert` : null;
+  const convertHref = fileId ? `/f/${fileId}?stage=3` : null;
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Dismiss the overflow disclosure on Escape or an outside click — the two affordances a user

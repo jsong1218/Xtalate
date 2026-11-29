@@ -36,15 +36,15 @@ import type {
  *  - `completed` — the Conversion Report, or the refusal panel when the engine **declined**.
  *  - `failed` / `expired` / `cancelled` — each a named, honest card.
  *
- * The workspace Convert tab (`/f/[file_id]/convert?job=…`) renders this in-workspace (no back link
- * — the rail + tabs navigate); the legacy `/convert/[job_id]` route renders it standalone for a
+ * The file bench (`/f/[file_id]?job=…`) mounts this inside its decision and report stages (no
+ * back link, no page heading: `embedded`); the legacy `/convert/[job_id]` route renders it standalone for a
  * shared job link that carries no file context (the job envelope carries no `file_id` on the wire,
  * Part 6 §3.2).
  */
 
 /** A job link inside the workspace — or the legacy path when no file context is known. */
 export function jobHref(jobId: string, fileId: string | null): string {
-  return fileId ? `/f/${fileId}/convert?job=${encodeURIComponent(jobId)}` : `/convert/${jobId}`;
+  return fileId ? `/f/${fileId}?job=${encodeURIComponent(jobId)}` : `/convert/${jobId}`;
 }
 
 /** A conversion record link — the workspace Report tab, or the legacy record path. */
@@ -82,12 +82,16 @@ export function ConversionJob({
   jobId,
   fileId,
   back,
+  embedded = false,
 }: {
   jobId: string;
   /** The file this job belongs to, when known; the job envelope carries no `file_id` (Part 6 §3.2). */
   fileId: string | null;
   /** Legacy standalone mode renders a back affordance; the workspace relies on the rail + tabs. */
   back?: { href: string; label: string } | null;
+  /** Mounted inside a bench stage (pipeline bench S2, D306): the stage header names the surface and
+   * the bench's own `<h1>` is the filename, so the job renders without a page heading. */
+  embedded?: boolean;
 }) {
   const queryClient = useQueryClient();
 
@@ -157,12 +161,16 @@ export function ConversionJob({
   return (
     <div className="space-y-6">
       {back ? <BackLink href={back.href} label={back.label} /> : null}
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {batch ? "Batch conversion" : "Conversion"}
-        </h1>
+      {embedded ? (
         <p className="font-mono text-xs text-faint">job {envelope.job_id}</p>
-      </header>
+      ) : (
+        <header className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {batch ? "Batch conversion" : "Conversion"}
+          </h1>
+          <p className="font-mono text-xs text-faint">job {envelope.job_id}</p>
+        </header>
+      )}
 
       {state === "queued" || state === "running" ? <JobPhase envelope={envelope} /> : null}
 

@@ -322,7 +322,7 @@ export function ConversionRecord({
 
       <nav className="flex flex-wrap gap-4 text-sm">
         <Link
-          href={fileId ? `/f/${fileId}/convert` : "/"}
+          href={fileId ? `/f/${fileId}?stage=3` : "/"}
           className="text-muted underline"
         >
           {fileId ? "Convert again with different choices" : "Convert another file"}

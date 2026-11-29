@@ -82,7 +82,7 @@ describe("ResolveAndRetry", () => {
     expect(armCompletionSignal).toHaveBeenCalledWith("job-new");
     // The new job carries the file_id forward so its record can offer this action again.
     await waitFor(() =>
-      expect(push).toHaveBeenCalledWith("/f/file-123/convert?job=job-new"),
+      expect(push).toHaveBeenCalledWith("/f/file-123?job=job-new"),
     );
   });
 

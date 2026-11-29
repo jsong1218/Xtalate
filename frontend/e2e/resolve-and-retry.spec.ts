@@ -45,7 +45,7 @@ test("a refused record resolves and retries through the cards to a completed con
   await page.getByRole("button", { name: /resolve and retry/i }).click();
 
   // 3. It routes to a new live job that pauses on the recovery step: one card per unresolved scenario.
-  await page.waitForURL("**/convert?**");
+  await page.waitForURL(/\/f\/[^/?]+\?(?:.*&)?job=/);
   retryJobId = new URL(page.url()).searchParams.get("job") ?? undefined;
   await expect(
     page.getByRole("heading", { name: /needs \d+ decisions? before it can proceed/i }),

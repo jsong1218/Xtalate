@@ -73,7 +73,7 @@ describe("HistoryTableView (Part 7 §2.6, generated from /v1/history)", () => {
     );
     expect(within(r).getByRole("link", { name: /re-?convert/i })).toHaveAttribute(
       "href",
-      "/f/file-1/convert",
+      "/f/file-1?stage=3",
     );
     expect(within(r).getByRole("button", { name: /delete file/i })).toBeInTheDocument();
   });
