@@ -31,7 +31,7 @@ import type { DiscoveryReport } from "@/lib/report/types";
  * context (`unlockAudio`) for the completion signal (C1) — the gesture the browser requires.
  */
 
-const MODES: { value: "permissive" | "strict"; title: string; caption: string }[] = [
+export const MODES: { value: "permissive" | "strict"; title: string; caption: string }[] = [
   {
     value: "permissive",
     title: "Permissive",

@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { RailBatches } from "@/components/batch/RailBatches";
 import { IconButton } from "@/components/ui/IconButton";
 import { historyInfiniteQuery } from "@/lib/api/queries";
 import type { HistoryItem } from "@/lib/history/status";
+import { clearSelection, toggleSelected, useBatchSelection } from "@/lib/batch/selection";
 import { listRecents, mergeRecents, MAX_RECENTS, type RecentFile } from "@/lib/prefs/recents";
 import { newestByFile, railStageDots, STAGE_TITLES, type StageMark } from "@/lib/workspace/railDots";
 
@@ -104,6 +106,10 @@ export function SourceRail({
   const persisted = useMemo(() => listRecents(), []);
   const files = useMemo(() => mergeRecents(persisted, seeded), [persisted, seeded]);
   const newest = useMemo(() => newestByFile(data?.pages[0]?.items ?? []), [data]);
+  const names = useMemo(() => new Map(files.map((f) => [f.key, f.filename])), [files]);
+  // Ticking two or more files switches a bench's stage 3 into batch mode (pipeline bench S5, D309).
+  const selected = useBatchSelection();
+  const batchHome = selected.length >= 2 ? (selected.includes(activeFileId ?? "") ? activeFileId : selected[0]) : null;
 
   // Below `md` the rail has no room beside the center — it is hidden behind a toggle rather than
   // simply gone (design spec §"Region behaviors & responsiveness"). This is a separate, ephemeral
@@ -233,8 +239,28 @@ export function SourceRail({
           </Link>
         </div>
       ) : (
+        <div id={RAIL_CONTENT_ID} className="flex min-h-0 flex-1 flex-col">
+        {selected.length > 0 ? (
+          <div className="mx-3 mt-1 space-y-1 rounded-md bg-well px-2 py-2 text-xs" role="status" data-testid="rail-selection">
+            <p className="text-body">
+              {selected.length} selected{selected.length < 2 ? " · tick one more file for a batch" : ""}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {batchHome ? (
+                <Link
+                  href={`/f/${batchHome}?stage=3`}
+                  className="font-medium text-accent-text underline underline-offset-2"
+                >
+                  Set up the batch
+                </Link>
+              ) : null}
+              <button type="button" onClick={clearSelection} className="text-muted underline underline-offset-2 hover:text-strong">
+                Clear
+              </button>
+            </div>
+          </div>
+        ) : null}
         <ul
-          id={RAIL_CONTENT_ID}
           className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2"
           data-testid="source-rail-list"
         >
@@ -242,11 +268,18 @@ export function SourceRail({
             const active = file.key === activeFileId;
             const dots = railStageDots(newest.get(file.key));
             return (
-              <li key={file.key}>
+              <li key={file.key} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(file.key)}
+                  onChange={() => toggleSelected(file.key)}
+                  aria-label={`Select ${file.filename} for a batch`}
+                  className="h-3.5 w-3.5 shrink-0 accent-accent"
+                />
                 <Link
                   href={file.href}
                   aria-current={active ? "page" : undefined}
-                  className={railRowClass(active)}
+                  className={`min-w-0 flex-1 ${railRowClass(active)}`}
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="flex min-w-0 items-center gap-2">
@@ -283,6 +316,8 @@ export function SourceRail({
             </Link>
           </li>
         </ul>
+        <RailBatches names={names} />
+        </div>
       )}
       </nav>
     </>

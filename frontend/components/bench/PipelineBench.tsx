@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { BatchTargetStage } from "@/components/batch/BatchTargetStage";
 import { ErrorEnvelope } from "@/components/ErrorEnvelope";
 import type { RepairDraft } from "@/components/repair/RepairPicker";
 import { ConversionJob, RecordedDecisions } from "@/components/workspace/ConversionJob";
 import { ConversionRecord } from "@/components/workspace/ConversionRecord";
 import { apiClient } from "@/lib/api/client";
+import { useBatchSelection } from "@/lib/batch/selection";
 import { capabilitiesQuery, conversionQuery, jobQuery } from "@/lib/api/queries";
 import { toErrorEnvelope, useInspection } from "@/lib/api/useInspection";
 import {
@@ -59,6 +61,9 @@ export function PipelineBench({ fileId, conversionId }: { fileId: string; conver
   const [submitError, setSubmitError] = useState<ErrorEnvelopeModel | null>(null);
 
   const inspection = useInspection(fileId, override);
+  // Two or more files ticked in the Sources rail switch stage 3 into batch mode (S5, D309).
+  const batchIds = useBatchSelection();
+  const batchMode = batchIds.length >= 2 && !conversionId;
   const capabilities = useQuery(capabilitiesQuery());
   const targets = useMemo(
     () => (capabilities.data ? writableTargets(capabilities.data as CapabilitiesMap) : []),
@@ -200,6 +205,15 @@ export function PipelineBench({ fileId, conversionId }: { fileId: string; conver
       return <p className="text-sm text-muted">This stage opens once the file has been read.</p>;
     }
     if (id === 2) return <ContentsStage report={report} />;
+    if (id === 3 && batchMode) {
+      return capabilities.isError ? (
+        <ErrorEnvelope
+          envelope={toErrorEnvelope(capabilities.error, "CAPABILITIES_UNAVAILABLE", "Could not load the target formats.")}
+        />
+      ) : (
+        <BatchTargetStage fileIds={batchIds} targets={targets} />
+      );
+    }
     if (id === 3) {
       return (
         <div className="space-y-4">

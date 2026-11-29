@@ -239,7 +239,10 @@ export function DrawerHost({ fileId }: { fileId: string }) {
           style={{ width }}
           className="relative flex h-full min-h-0 shrink-0 flex-col border-l border-wb-hairline bg-wb-panel"
           onKeyDown={(e) => {
-            if (e.key === "Escape") {
+            // A modal opened from inside a drawer (the Structure viewer's expand overlay) owns its
+            // own Escape: React bubbles that keydown up to here, and closing the drawer with it
+            // would unmount the very viewer the reader just collapsed back into.
+            if (e.key === "Escape" && !(e.target as HTMLElement).closest('[aria-modal="true"]')) {
               e.stopPropagation();
               closeAndReturnFocus();
             }

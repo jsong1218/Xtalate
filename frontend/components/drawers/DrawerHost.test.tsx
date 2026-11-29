@@ -34,7 +34,14 @@ vi.mock("next/navigation", () => ({
 
 // The drawer bodies have their own tests; here they are stubs that show what the host handed them.
 vi.mock("./RawDrawer", () => ({
-  RawDrawer: ({ fileId }: { fileId: string }) => <p>Raw body for {fileId}</p>,
+  RawDrawer: ({ fileId }: { fileId: string }) => (
+    <>
+      <p>Raw body for {fileId}</p>
+      <div aria-modal="true" data-testid="inner-modal" tabIndex={-1}>
+        An overlay opened from the drawer
+      </div>
+    </>
+  ),
 }));
 vi.mock("./ProvenanceDrawer", () => ({
   ProvenanceDrawer: ({ fileId, conversionId }: { fileId: string; conversionId: string | null }) => (
@@ -149,6 +156,14 @@ describe("DrawerHost", () => {
     fireEvent.keyDown(screen.getByRole("complementary"), { key: "Escape" });
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     expect(tab).toHaveFocus();
+  });
+
+  it("leaves an Escape from a modal inside the drawer to that modal", async () => {
+    render(<DrawerHost fileId="file-1" />);
+    await userEvent.click(screen.getByRole("tab", { name: "Raw" }));
+    fireEvent.keyDown(screen.getByTestId("inner-modal"), { key: "Escape" });
+    expect(screen.getByRole("complementary", { name: "Raw" })).toBeInTheDocument();
+    expect(replace).toHaveBeenLastCalledWith("/f/file-1?drawer=raw", { scroll: false });
   });
 
   it("moves focus between tabs with the arrow keys, Home and End", async () => {

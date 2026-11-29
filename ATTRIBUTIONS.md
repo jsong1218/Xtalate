@@ -95,6 +95,7 @@ per-package license report from it with any standard tool (e.g. `npx license-che
 | rehype-slug | `^6.0.0` | MIT |
 | molstar | `5.11.0` (pinned — the v1.6 M59-S2 geometry viewer, D233) | MIT |
 | lucide-react | `^1.73.0` (the redesign's icon set, through `components/ui/Icon.tsx`) | ISC |
+| fflate | `^0.8.3` (the batch bench's client-side zip of per-file outputs, loaded on demand) | MIT |
 
 The redesign also self-hosts **IBM Plex Sans, Mono and Serif** (Latin1 subset woff2 under
 `frontend/app/fonts/`, loaded with `next/font/local`, no runtime fetch). They are not npm

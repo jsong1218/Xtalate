@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetSelectionForTests } from "@/lib/batch/selection";
 import { pushRecent } from "@/lib/prefs/recents";
 import { SourceRail } from "./SourceRail";
 
@@ -12,6 +13,8 @@ import { SourceRail } from "./SourceRail";
  */
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  resetSelectionForTests();
 });
 
 function renderRail(
@@ -149,5 +152,22 @@ describe("SourceRail", () => {
     const button = screen.getByRole("button", { name: /expand/i });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("link", { name: /run\.extxyz/ })).not.toBeInTheDocument();
+  });
+
+  it("ticks files for a batch, and offers the batch set-up once two are ticked (S5, D309)", async () => {
+    for (const [key, filename] of [
+      ["f1", "a.xyz"],
+      ["f2", "b.xyz"],
+    ]) {
+      pushRecent({ key, href: `/f/${key}`, filename, format_id: "xyz", last_seen_at: "2026-08-30T00:00:00Z" });
+    }
+    renderRail();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select a.xyz for a batch" }));
+    expect(screen.getByTestId("rail-selection")).toHaveTextContent("1 selected · tick one more file for a batch");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select b.xyz for a batch" }));
+    expect(screen.getByTestId("rail-selection")).toHaveTextContent("2 selected");
+    expect(screen.getByRole("link", { name: "Set up the batch" }).getAttribute("href")).toMatch(/^\/f\/f[12]\?stage=3$/);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByTestId("rail-selection")).toBeNull();
   });
 });

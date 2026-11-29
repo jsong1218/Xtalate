@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BatchHistoryRows } from "@/components/history/BatchHistoryRows";
 import { HistoryTable } from "@/components/history/HistoryTable";
 import { BackLink } from "@/components/shell/BackLink";
 
@@ -29,6 +30,7 @@ export default function HistoryPage() {
         </p>
       </header>
 
+      <BatchHistoryRows />
       <HistoryTable />
     </div>
   );
