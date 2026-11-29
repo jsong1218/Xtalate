@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import happyRecord from "../components/__fixtures__/conversion.record.json";
-import { API_URL, FIXTURES, fixtureBuffer, pollJob, uploadFixture } from "./support/api";
+import {
+  API_URL,
+  FIXTURES,
+  fixtureBuffer,
+  pollJob,
+  seedCompletedConversion,
+  uploadFixture,
+} from "./support/api";
 
 /**
  * Automated WCAG 2.1 A/AA checks in a real browser (MASTER_SPEC Part 7 §4–§5; slice M30-S2). jsdom
@@ -17,6 +24,10 @@ import { API_URL, FIXTURES, fixtureBuffer, pollJob, uploadFixture } from "./supp
  */
 
 async function seriousViolations(page: Page): Promise<{ id: string; help: string }[]> {
+  // Toggling a drawer is a `router.replace`, which refetches the route and briefly takes the head's
+  // `<title>` out of the document while the segment's metadata re-renders; it is always restored.
+  // Judge the settled page, not that instant (otherwise axe reports `document-title` by timing).
+  await expect(page).toHaveTitle(/\S/);
   // Playwright transpiles specs to CommonJS, so the global `require` resolves axe-core from
   // node_modules — no new dependency, and the browser gets the same engine axe ships.
   await page.addScriptTag({ path: require.resolve("axe-core") });
@@ -162,4 +173,26 @@ test("the Compare tab's viewer chrome has no serious accessibility violations (M
 
   const violations = await seriousViolations(page);
   expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
+});
+
+test("the stage-5 report bench has no serious accessibility violations, with each drawer open (pipeline bench S6)", async ({
+  page,
+  request,
+}) => {
+  // The milestone's closing sweep (D310): a completed conversion's Report stage — the field table,
+  // its toolbar and the validation residuals — and then every drawer opened over it in turn, so a
+  // drawer body that only renders beside a report (Structure's Compare, the report-scoped Provenance)
+  // is judged on the surface it actually shares.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { conversionId, fileId } = await seedCompletedConversion(request);
+  await page.goto(`/f/${fileId}/report/${conversionId}`);
+  await expect(page.getByTestId("report-columns").first()).toBeVisible({ timeout: 30_000 });
+  expect(await seriousViolations(page), "report").toEqual([]);
+
+  const strip = page.getByRole("tablist", { name: "Drawers" });
+  for (const name of ["Structure", "Raw", "Provenance", "Analysis"]) {
+    await strip.getByRole("tab", { name }).click();
+    await expect(page.getByRole("complementary", { name })).toBeVisible();
+    expect(await seriousViolations(page), `${name} drawer open`).toEqual([]);
+  }
 });

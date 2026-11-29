@@ -8,6 +8,7 @@ import {
   groupByKey,
   groupRowsByCategory,
   groupRowsByOutcome,
+  OUTCOME_LABELS,
   type GroupingMode,
   type Outcome,
   type ReportFilter,
@@ -114,13 +115,8 @@ export function groupPredictionRows(
 
 // --- Outcome mode (pipeline bench S3, D307) ------------------------------------------------------
 
-/** The outcome tag text per row outcome, in the report's own vocabulary. */
-export const OUTCOME_TAG: Record<Outcome, string> = {
-  assumed: "Assumed",
-  lost: "Lost",
-  warned: "Warned",
-  kept: "Kept",
-};
+/** The outcome tag text per row outcome: the report filter's own labels, so the two never drift. */
+export const OUTCOME_TAG: Record<Outcome, string> = OUTCOME_LABELS;
 
 export const OUTCOME_KIND: Record<Outcome, LossKind> = {
   assumed: "assumption",

@@ -26,6 +26,7 @@ import { armCompletionSignal } from "@/lib/notify/completionSignal";
 import { useCompletionSignal } from "@/lib/notify/useCompletionSignal";
 import { buildPreflightPreview } from "@/lib/preflight";
 import { pushRecent } from "@/lib/prefs/recents";
+import { useShortcut } from "@/lib/shortcuts";
 import type { ConversionRecord as ConversionRecordModel, ErrorEnvelope as ErrorEnvelopeModel } from "@/lib/report/types";
 import { ContentsStage } from "./ContentsStage";
 import { SourceStage } from "./SourceStage";
@@ -134,6 +135,12 @@ export function PipelineBench({ fileId, conversionId }: { fileId: string; conver
     },
     [setStage],
   );
+  // `1`–`5` expand that stage (redesign §10); the ledger is their one owner.
+  useShortcut("stage-1", () => jumpTo(1));
+  useShortcut("stage-2", () => jumpTo(2));
+  useShortcut("stage-3", () => jumpTo(3));
+  useShortcut("stage-4", () => jumpTo(4));
+  useShortcut("stage-5", () => jumpTo(5));
 
   async function handleConvert(targetFormatId: string, mode: "permissive" | "strict") {
     setSubmitError(null);
@@ -250,7 +257,7 @@ export function PipelineBench({ fileId, conversionId }: { fileId: string; conver
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="break-all text-2xl font-semibold tracking-tight">
+        <h1 className="break-all text-xl font-semibold tracking-tight">
           {report?.file.filename ?? record?.conversion_report.source.filename ?? "This file"}
         </h1>
       </header>

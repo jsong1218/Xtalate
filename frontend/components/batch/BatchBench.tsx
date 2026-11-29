@@ -52,7 +52,7 @@ export function BatchBench({ jobId }: { jobId: string }) {
   return (
     <div className="space-y-6" data-testid="batch-bench">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Batch conversion</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Batch conversion</h1>
         <p className="text-sm text-body">
           {rows.length} files{targetName ? ` to ${targetName}` : ""} · {batchTallyLine(envelope)}
         </p>

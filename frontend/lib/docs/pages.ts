@@ -37,6 +37,12 @@ export const DOC_PAGES: readonly DocPage[] = [
     description: "Every xtalate command and flag: inspect, convert, validate, capabilities.",
   },
   {
+    slug: "reading-a-report",
+    title: "Reading a report",
+    file: "reading-a-report.md",
+    description: "What the field table's predictions, outcomes and residuals mean.",
+  },
+  {
     slug: "errors",
     title: "Error reference",
     file: "errors.md",

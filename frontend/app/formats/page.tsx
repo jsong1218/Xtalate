@@ -38,7 +38,7 @@ export default async function FormatsPage() {
     <div className="space-y-6">
       <BackLink href="/" label="Home" />
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Formats</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Formats</h1>
         <p className="max-w-2xl text-body">
           Every supported format and exactly which canonical fields it can <strong>read</strong> and{" "}
           <strong>write</strong>. This grid is generated from this instance&rsquo;s own registry, so
@@ -49,7 +49,7 @@ export default async function FormatsPage() {
       {capabilities ? (
         <>
           {/* The glyph key — the §4 loss vocabulary, taught once so the grid needs no repetition. */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
             <span className="font-medium text-faint">Each cell:</span>
             <span>
               <span className="font-mono text-xs text-faint">R</span> reads /{" "}

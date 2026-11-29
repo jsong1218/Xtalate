@@ -90,7 +90,7 @@ export function Provenance({
     <section
       aria-label="Provenance"
       data-testid="provenance"
-      className="rounded-lg border border-line bg-raised p-4"
+      className="rounded-md border border-line bg-raised p-4"
     >
       <dl
         className={

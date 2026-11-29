@@ -133,7 +133,7 @@ export function AnalysisResults({
     return (
       <div
         role="alert"
-        className="space-y-1 rounded-lg border border-cb-fail bg-cb-fail-bg p-4 text-sm text-strong"
+        className="space-y-1 rounded-md border border-cb-fail bg-cb-fail-bg p-4 text-sm text-strong"
       >
         <p className="font-medium">This analysis plugin reported a failure.</p>
         <p className="text-body">
@@ -156,7 +156,7 @@ export function AnalysisResults({
   const sorted = entries.sort(([a], [b]) => a.localeCompare(b));
 
   return (
-    <dl className="divide-y divide-line-soft rounded-lg border border-line">
+    <dl className="divide-y divide-line-soft rounded-md border border-line">
       {sorted.map(([key, raw]) => {
         const value = raw as JsonValue;
         const annotation = isAnnotationKey(key) && typeof value === "string";

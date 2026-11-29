@@ -111,7 +111,7 @@ export function UploadDropzone({
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
+        className={`rounded-md border-2 border-dashed p-8 text-center transition-colors ${
           dragging ? "border-line-strong bg-raised" : "border-line"
         } ${busy ? "opacity-70" : ""}`}
       >

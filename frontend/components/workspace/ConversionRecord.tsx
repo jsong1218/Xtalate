@@ -117,7 +117,7 @@ export function ConversionRecord({
     // On the bench this is stage 5's body, set on the paper surface: the light palette whatever the
     // theme, so a printed or exported record reads the same in every lab (redesign §9, D-B7).
     <div
-      className={inWorkspace ? "space-y-6 rounded-lg bg-surface p-4 text-body sm:p-6" : "space-y-6"}
+      className={inWorkspace ? "space-y-6 rounded-md bg-surface p-4 text-body sm:p-6" : "space-y-6"}
       data-surface={inWorkspace ? "paper" : undefined}
       data-print-expand={inWorkspace ? "" : undefined}
       data-testid="conversion-record"
@@ -165,7 +165,7 @@ export function ConversionRecord({
         ) : (
           <section
             aria-label="Validation report"
-            className="space-y-2 rounded-lg border border-line p-4"
+            className="space-y-2 rounded-md border border-line p-4"
           >
             <h2 className="text-lg font-semibold text-strong">Validation report</h2>
             <p className="text-sm text-body">

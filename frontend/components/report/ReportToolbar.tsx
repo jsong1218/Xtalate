@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { copyText } from "@/lib/report/exportReport";
+import { useShortcut } from "@/lib/shortcuts";
 import {
   FILTERS,
   GROUPING_MODE_LABELS,
@@ -29,16 +30,6 @@ const FILTER_LABELS: Record<ReportFilter, string> = {
   ...OUTCOME_LABELS,
 };
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.isContentEditable
-  );
-}
-
 export function ReportToolbar({
   mode,
   onModeChange,
@@ -64,17 +55,11 @@ export function ReportToolbar({
   const allChipRef = useRef<HTMLButtonElement>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // `/` focuses the filter from anywhere on the page — the design-spec §5 keyboard shortcut.
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "/" && !isEditableTarget(event.target)) {
-        event.preventDefault();
-        allChipRef.current?.focus();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  // `/` focuses the field-table filter from anywhere on the page (redesign §10; `lib/shortcuts.ts`).
+  useShortcut("filter", () => {
+    if (!allChipRef.current) return false;
+    allChipRef.current.focus();
+  });
 
   async function handleCopy(kind: "json" | "markdown" | "link") {
     const text = kind === "json" ? onCopyJson() : kind === "markdown" ? onCopyMarkdown() : (permalink ?? "");
@@ -94,7 +79,7 @@ export function ReportToolbar({
     }`;
 
   const chipClass = (active: boolean) =>
-    `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+    `inline-flex items-center gap-1 rounded border px-2.5 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
       active ? "border-accent bg-raised text-accent-text" : "border-line bg-surface text-body hover:bg-raised"
     }`;
 
@@ -103,15 +88,9 @@ export function ReportToolbar({
 
   return (
     <div
+      role="group"
       className="flex flex-wrap items-center gap-x-4 gap-y-2"
       aria-label="Report tools"
-      onKeyDown={(event) => {
-        // Also handle `/` when the toolbar itself is focused (a stray key never types a slash).
-        if (event.key === "/" && !isEditableTarget(event.target)) {
-          event.preventDefault();
-          allChipRef.current?.focus();
-        }
-      }}
     >
       {/* Grouping toggle — Outcome (default) vs Category, persisted. */}
       <div className="flex items-center gap-1" role="group" aria-label="Group by">

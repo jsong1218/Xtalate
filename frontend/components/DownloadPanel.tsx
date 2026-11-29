@@ -48,7 +48,7 @@ function Panel({
     <section
       aria-labelledby="download-heading"
       data-testid="download-panel"
-      className={`space-y-3 rounded-lg border p-4 ${border}`}
+      className={`space-y-3 rounded-md border p-4 ${border}`}
     >
       <h2 id="download-heading" className="text-lg font-semibold text-strong">
         Download

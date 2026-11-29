@@ -132,6 +132,34 @@ const config: Config = {
           "bonds-fg": "var(--bonds-fg)",
         },
       },
+      // `prose-xtalate` (S6, D310): the typography plugin's prose palette pointed at the app's own
+      // tokens, so the docs follow `data-theme` and the paper surface like every other page instead
+      // of carrying a separate slate palette with a `dark:prose-invert` flip. Every pair is one the
+      // contrast test already guards (body/strong/muted on surface and on surface-muted).
+      typography: {
+        xtalate: {
+          css: {
+            "--tw-prose-body": "var(--text-body)",
+            "--tw-prose-headings": "var(--text-strong)",
+            "--tw-prose-lead": "var(--text-muted)",
+            "--tw-prose-links": "var(--accent-text)",
+            "--tw-prose-bold": "var(--text-strong)",
+            "--tw-prose-counters": "var(--text-muted)",
+            "--tw-prose-bullets": "var(--border-strong)",
+            "--tw-prose-hr": "var(--border-default)",
+            "--tw-prose-quotes": "var(--text-strong)",
+            "--tw-prose-quote-borders": "var(--border-default)",
+            "--tw-prose-captions": "var(--text-muted)",
+            "--tw-prose-kbd": "var(--text-strong)",
+            "--tw-prose-kbd-shadows": "var(--border-default)",
+            "--tw-prose-code": "var(--text-strong)",
+            "--tw-prose-pre-code": "var(--text-body)",
+            "--tw-prose-pre-bg": "var(--surface-muted)",
+            "--tw-prose-th-borders": "var(--border-default)",
+            "--tw-prose-td-borders": "var(--border-subtle)",
+          },
+        },
+      },
     },
   },
   // The docs site (M34-S1) renders the committed `docs/` Markdown corpus; the typography plugin's

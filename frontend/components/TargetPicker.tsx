@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { FieldTable } from "@/components/bench/FieldTable";
 import { unlockAudio } from "@/lib/notify/completionSignal";
+import { useShortcut } from "@/lib/shortcuts";
 import type { FormatCapabilities } from "@/lib/capabilities/types";
 import { buildPreflightPreview, type PreflightPreview } from "@/lib/preflight";
 import { predictionRows } from "@/lib/report/fieldTable";
@@ -95,6 +96,16 @@ export function TargetPicker({
 
   const confirmingMode = MODES.find((m) => m.value === confirming?.mode) ?? null;
   const confirmConvertRef = useRef<HTMLButtonElement>(null);
+  const openConfirmRef = useRef<HTMLButtonElement>(null);
+
+  // Enter on stage 3 (redesign §10) takes the next step the page already shows: with a target
+  // chosen it opens the confirm step, and on the confirm step it runs the conversion. It never
+  // skips the confirm step, and it declines (leaving Enter alone) when there is nothing to press.
+  useShortcut("convert", () => {
+    const next = confirming ? confirmConvertRef.current : selectedTarget ? openConfirmRef.current : null;
+    if (!next || next.disabled) return false;
+    next.click();
+  });
 
   // The confirm step is a new step, not a swap under the pointer: move focus to its primary action
   // (the final Convert) so a keyboard user lands inside it instead of losing focus to <body>.
@@ -221,6 +232,7 @@ export function TargetPicker({
           </fieldset>
 
           <Button
+            ref={openConfirmRef}
             onClick={() => {
               setSubmitting(false);
               setConfirming({ target: selectedTarget, mode });

@@ -110,7 +110,7 @@ export function DemoPrivacyGate() {
         aria-labelledby="demo-privacy-title"
         aria-describedby="demo-privacy-body"
         data-testid="demo-privacy-gate"
-        className="w-full max-w-lg rounded-xl border border-line-strong bg-surface p-6 shadow-xl"
+        className="w-full max-w-lg rounded-md border border-line-strong bg-surface p-6 shadow-xl"
       >
         <p className="text-xs font-semibold uppercase tracking-wide text-warning">
           Public demo — privacy notice

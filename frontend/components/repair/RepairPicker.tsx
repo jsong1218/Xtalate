@@ -120,7 +120,7 @@ export function RepairPicker({
     <section
       aria-label="Repair the structure before converting"
       data-testid="repair-picker"
-      className="space-y-3 rounded-lg border border-line bg-surface p-4"
+      className="space-y-3 rounded-md border border-line bg-surface p-4"
     >
       <div className="flex flex-wrap items-baseline gap-2">
         <LossIcon kind="repair" />

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Kbd } from "@/components/ui/Kbd";
+import { ShortcutSheet } from "@/components/shell/ShortcutSheet";
 import { jobQuery } from "@/lib/api/queries";
 import { useInspection } from "@/lib/api/useInspection";
 import { activeFileIdFrom } from "@/lib/workspace/activeFile";
@@ -169,6 +170,7 @@ export function StatusBar() {
         <JobState />
         <DemoIndicator />
         <ShortcutHint />
+        <ShortcutSheet />
       </span>
     </footer>
   );

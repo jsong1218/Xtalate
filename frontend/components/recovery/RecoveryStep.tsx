@@ -69,7 +69,7 @@ export function RecoveryStep({
     <section
       aria-label="Recovery decisions"
       data-testid="recovery-step"
-      className="space-y-5 rounded-lg border border-cb-assumption bg-cb-assumption-bg p-5"
+      className="space-y-4 rounded-md border border-cb-assumption bg-cb-assumption-bg p-4"
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -111,7 +111,7 @@ export function RecoveryStep({
         <SummaryChips report={block.draft_report} />
       </div>
 
-      <div className="rounded-lg border border-line bg-surface p-4">
+      <div className="rounded-md border border-line bg-surface p-4">
         <RecoveryWizard
           block={block}
           jobId={jobId}

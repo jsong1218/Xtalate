@@ -61,7 +61,7 @@ export function RefusalPanel({ report }: { report: ConversionReport }) {
     <div className="space-y-4">
       <div
         role="alert"
-        className="space-y-3 rounded-lg border border-cb-fail bg-cb-fail-bg p-4"
+        className="space-y-3 rounded-md border border-cb-fail bg-cb-fail-bg p-4"
         data-testid="refusal-banner"
       >
         <div className="flex flex-wrap items-center gap-2">

@@ -47,7 +47,7 @@ function DirectionSection({ caps, title }: { caps: FormatCapabilities; title: st
       {caps.lossy_notes.length > 0 ? (
         <div className="space-y-1 rounded-md border border-line bg-raised p-3 text-sm text-body">
           <p className="font-medium text-strong">On writing this format:</p>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-disc space-y-1 pl-4">
             {caps.lossy_notes.map((note) => (
               <li key={note}>{note}</li>
             ))}
@@ -75,7 +75,7 @@ function RequiredFields({ caps }: { caps: FormatCapabilities }) {
         Converting into {caps.format_name} requires these fields — if a source lacks one, the
         conversion pauses to recover it explicitly:
       </p>
-      <ul className="list-disc space-y-1 pl-5 text-sm text-body">
+      <ul className="list-disc space-y-1 pl-4 text-sm text-body">
         {caps.required_fields.map((path) => (
           <li key={path}>{fieldLabel(path)}</li>
         ))}
@@ -88,7 +88,7 @@ export function FormatDetail({ format }: { format: FormatRow }) {
   return (
     <article className="space-y-8">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{format.format_name}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{format.format_name}</h1>
         <p className="font-mono text-xs text-faint">{format.format_id}</p>
       </header>
 

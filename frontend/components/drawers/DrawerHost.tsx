@@ -31,6 +31,7 @@ import {
   writeStoredDrawer,
   type DrawerTab,
 } from "@/lib/drawers/drawerState";
+import { isEditableTarget, useShortcut } from "@/lib/shortcuts";
 
 /**
  * The bench's right-hand drawers (redesign §4, §6, §7): a vertical tab strip on the far right and at
@@ -170,6 +171,22 @@ export function DrawerHost({ fileId }: { fileId: string }) {
   }, [close, openTab]);
 
   const toggle = (tab: DrawerTab) => (tab === openTab ? close() : open(tab));
+
+  // `s` / `r` / `p` / `a` toggle a drawer and Escape closes the open one from anywhere on the page
+  // (redesign §10). Escape inside the drawer is already handled on the aside; below 1024 px the
+  // drawer is a modal `Sheet`, which owns its own Escape, as does any other modal that is open.
+  useShortcut("drawer-structure", () => toggle("structure"));
+  useShortcut("drawer-raw", () => toggle("raw"));
+  useShortcut("drawer-provenance", () => toggle("provenance"));
+  useShortcut("drawer-analysis", () => toggle("analysis"));
+  useShortcut(
+    "dismiss",
+    (e) => {
+      if (isEditableTarget(e.target) || document.querySelector('[aria-modal="true"]')) return false;
+      closeAndReturnFocus();
+    },
+    openTab !== null && isDesktop,
+  );
 
   const commitWidth = useCallback(
     (next: number) => {

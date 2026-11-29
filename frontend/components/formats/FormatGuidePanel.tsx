@@ -19,7 +19,7 @@ function GuideList({ heading, items }: { heading: string; items: string[] }) {
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-strong">{heading}</h3>
-      <ul className="list-disc space-y-1 pl-5 text-sm text-body">
+      <ul className="list-disc space-y-1 pl-4 text-sm text-body">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -54,7 +54,7 @@ export function FormatGuidePanel({
     <section
       data-testid="format-guide"
       aria-label={`About ${formatName}`}
-      className="space-y-6 rounded-md border border-line bg-raised p-5"
+      className="space-y-6 rounded-md border border-line bg-raised p-4"
     >
       <div className="space-y-3">
         <h2 className="text-lg font-semibold text-strong">About this format</h2>
@@ -74,7 +74,7 @@ export function FormatGuidePanel({
       {guide.limitations.length > 0 ? (
         <div className="space-y-2 rounded-md border border-cb-warning/40 bg-cb-warning-bg p-4">
           <h3 className="text-sm font-semibold text-strong">Important limitations</h3>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-body">
+          <ul className="list-disc space-y-1 pl-4 text-sm text-body">
             {guide.limitations.map((item) => (
               <li key={item}>{item}</li>
             ))}

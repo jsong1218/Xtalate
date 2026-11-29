@@ -23,7 +23,7 @@ export function ErrorEnvelope({ envelope }: { envelope: ErrorEnvelopeModel }) {
   return (
     <div
       role="alert"
-      className="space-y-3 rounded-lg border border-cb-fail bg-cb-fail-bg p-4 text-sm text-strong"
+      className="space-y-3 rounded-md border border-cb-fail bg-cb-fail-bg p-4 text-sm text-strong"
     >
       <div className="flex flex-wrap items-center gap-2">
         <span

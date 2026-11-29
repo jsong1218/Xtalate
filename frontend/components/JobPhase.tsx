@@ -114,7 +114,7 @@ export function JobPhase({ envelope, now }: { envelope: JobEnvelope; now?: numbe
             className="h-1.5 w-full overflow-hidden rounded-full bg-well"
           >
             <div
-              className="h-full rounded-full bg-cb-preserve"
+              className="h-full bg-cb-preserve"
               style={{ width: `${((processed as number) / (total as number)) * 100}%` }}
             />
           </div>

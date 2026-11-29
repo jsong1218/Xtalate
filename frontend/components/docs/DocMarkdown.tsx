@@ -10,14 +10,14 @@ import remarkGfm from "remark-gfm";
  * at `#unknown_format` — exactly the anchor the error envelope's `documentation_url` points at
  * (`{docs_base_url}#{code.lower()}`). That link resolving is what the M34-S1 coverage lint guards.
  *
- * The `prose` classes come from the Tailwind typography plugin; loss colors are never used here (this
- * is long-form documentation, not a report), so the `--cb-*` token system is untouched. In dark mode
- * `dark:prose-invert` flips the long-form text to light-on-dark; the code blocks stay dark in both
- * themes (a dark code block on a light or dark page is conventional and legible).
+ * The `prose` classes come from the Tailwind typography plugin, coloured by `prose-xtalate`
+ * (`tailwind.config.ts`), which points every prose variable at the app's own tokens: the docs follow
+ * the theme and the paper surface like every other page, and code blocks sit on the muted surface in
+ * both themes. Loss colors are never used here (this is long-form documentation, not a report).
  */
 export function DocMarkdown({ content }: { content: string }) {
   return (
-    <article className="prose prose-slate max-w-none dark:prose-invert prose-pre:bg-slate-900 prose-pre:text-slate-100">
+    <article className="prose prose-xtalate max-w-none prose-pre:rounded-md prose-pre:border prose-pre:border-line">
       <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug]}>
         {content}
       </Markdown>

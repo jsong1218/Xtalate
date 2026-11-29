@@ -16,7 +16,7 @@ export default function DocsIndexPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Documentation</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Documentation</h1>
         <p className="max-w-2xl text-body">
           Everything here is rendered from the project&rsquo;s committed Markdown — the same source
           the repository serves. Start with the quickstart, or jump to the reference you need.

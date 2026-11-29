@@ -56,7 +56,7 @@ export function PresetManager({
   }
 
   return (
-    <section aria-label="Saved presets" className="space-y-3 rounded-lg border border-line p-4">
+    <section aria-label="Saved presets" className="space-y-3 rounded-md border border-line p-4">
       <div className="space-y-1">
         <h3 className="text-sm font-semibold text-strong">Saved presets</h3>
         <p className="text-sm text-muted">

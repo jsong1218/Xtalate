@@ -68,7 +68,7 @@ export function DecisionCard({
     <section
       data-testid="decision-card"
       aria-label={scenarioLabel.label}
-      className="space-y-3 rounded-lg border border-line bg-surface p-4"
+      className="space-y-3 rounded-md border border-line bg-surface p-4"
     >
       <div className="flex flex-wrap items-baseline gap-2">
         <LossIcon kind="assumption" />

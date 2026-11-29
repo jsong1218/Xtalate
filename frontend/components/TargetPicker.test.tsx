@@ -94,6 +94,24 @@ describe("TargetPicker (Part 3 §4.3)", () => {
     expect(onConvert).toHaveBeenCalledWith("poscar", "permissive");
   });
 
+  it("Enter from the page opens the confirm step, then runs the conversion — never both at once", async () => {
+    const onConvert = renderPicker();
+    // Nothing chosen yet: Enter does nothing.
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(screen.queryByTestId("convert-confirm")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "VASP POSCAR" }));
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(screen.getByTestId("convert-confirm")).toBeInTheDocument();
+    expect(onConvert).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: "Enter" });
+    });
+    expect(onConvert).toHaveBeenCalledTimes(1);
+    expect(onConvert).toHaveBeenCalledWith("poscar", "permissive");
+  });
+
   it("passes strict mode through when the user opts into it", async () => {
     const onConvert = renderPicker();
     fireEvent.click(screen.getByRole("button", { name: "VASP POSCAR" }));

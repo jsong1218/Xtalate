@@ -1,11 +1,13 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CommandPaletteTrigger } from "@/components/command/CommandPaletteTrigger";
 import { NotifyToggle } from "@/lib/notify/NotifyPreferenceProvider";
 import { activeFileIdFrom } from "@/lib/workspace/activeFile";
+import { Icon } from "@/components/ui/Icon";
 import { ThemeControl } from "./ThemeControl";
 import { Wordmark } from "./Wordmark";
 
@@ -134,7 +136,7 @@ export function Toolbar() {
               onClick={() => setMoreOpen((v) => !v)}
               className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-sm text-muted transition-colors hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              Menu <span aria-hidden="true">▾</span>
+              Menu <Icon icon={ChevronDown} size={14} />
             </button>
             {moreOpen ? (
               <div

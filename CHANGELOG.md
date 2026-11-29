@@ -41,6 +41,39 @@ Schema version: 2.0.0
   ≤ 160 kB) runs in CI, and six new `components/ui` primitives (`Kbd`, `Disclosure`, `Select`,
   `KeyValueStrip`, `Table`, `Sheet`) are ready for the ledger. Presentation-only: no `/v1`,
   report-shape, scientific-core or format change.
+- **The bench shell and its drawers (pipeline bench S1).** The per-file workbench tabs, the
+  Inspector column and the future-seams placeholders are replaced by one right-hand drawer host: a
+  "Drawers" tab strip (Structure, Raw, Provenance, Analysis) opening at most one resizable drawer
+  (pointer or keyboard). The open drawer is in the URL (`?drawer=`), so a reload or a shared link
+  reopens it; below 1024 px it is a modal sheet. The landing's separate recents strip is gone (the
+  Sources rail is the one recents list).
+- **One page per file: the five-stage ledger (pipeline bench S2).** `/f/[file_id]` shows a sticky
+  strip of five stages (Source, Contents, Target, Decisions, Report) over a ledger of the same five,
+  each a heading disclosure. The current stage is derived from what the server reported, never from
+  local progress; `?stage=` picks the open row without adding history entries. The Target stage's
+  pre-flight prediction is a field table (Field / Prediction / Why). `/f/[id]/convert` redirects
+  to the Target stage.
+- **Decisions and Report as ledger stages (pipeline bench S3).** Recovery decisions are answered on
+  stage 4, and stage 5 renders the Conversion Report and Validation Report as one outcome field table
+  (Field / Outcome / Detail / Residual) in the same row order as the prediction, under a headline that
+  states the outcome first. The table groups by outcome or category and filters by outcome; filtering
+  hides rows from view only. The report stage prints on a light paper surface.
+- **The drawers are filled (pipeline bench S4).** Structure shows the source on the bench and
+  Output / Compare beside a report; Raw shows the first 64 KiB this browser uploaded, and says so
+  when it has none; Provenance shows the record's provenance and Assumptions, or the file's identity
+  before a conversion. The old `/structure` and `/analysis` routes open their drawers.
+- **Batch conversion on the bench (pipeline bench S5).** Ticking two or more files in the Sources rail
+  turns the Target stage into batch mode: one target, a per-file pre-flight table, and one batch job
+  that makes no choice for any file. `/b/[job_id]` lists each file's outcome with a Resolve link for a
+  paused file, a zip of the outputs that lists every file it leaves out and why, and a CSV export.
+- **Shortcuts, the history/formats/docs reskin, and the closing sweep (pipeline bench S6).** Every
+  keyboard shortcut is defined in one table, and `?` opens a sheet generated from it. Single keys are
+  ignored while typing in a field. History, Formats and Docs use the bench's tokens and type scale
+  (the docs follow the light/dark theme), and the design-scale lint now also forbids type above 24 px.
+  A new published page, *Reading a report*, defines every prediction, outcome and glyph the field
+  table uses, and a test fails if the interface's labels drift from it. Presentation-only throughout
+  S1–S6: no `/v1`, report-shape, schema, scientific-core or format change; every earlier route still
+  resolves.
 - **The Web UI is rebuilt as a desktop-style scientific workbench (VESTA/OVITO-inspired), and the
   Conversion Report stays the hero.** The centered single-column pages are replaced by a persistent
   shell — a top toolbar, a collapsible Sources rail, a tabbed center where **Report** leads

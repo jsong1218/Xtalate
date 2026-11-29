@@ -5,6 +5,13 @@ import { resetSelectionForTests } from "@/lib/batch/selection";
 import { pushRecent } from "@/lib/prefs/recents";
 import { SourceRail } from "./SourceRail";
 
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 /**
  * The workbench Sources rail (v2.0 addendums, Task 9; design spec §"Shell architecture" — "Session
  * files with format badges; drop-to-add; collapsible"). Its data is this browser's localStorage
@@ -15,6 +22,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   resetSelectionForTests();
+  push.mockClear();
 });
 
 function renderRail(
@@ -50,6 +58,41 @@ describe("SourceRail", () => {
   it("offers a simple add-file affordance in the empty state", () => {
     renderRail();
     expect(screen.getByRole("link", { name: /add file/i })).toHaveAttribute("href", "/");
+  });
+
+  it("steps through the rail's files with j and k", async () => {
+    for (const [key, at] of [
+      ["fa", "2026-08-30T00:00:00Z"],
+      ["fb", "2026-08-31T00:00:00Z"],
+    ] as const) {
+      pushRecent({ key, href: `/f/${key}`, filename: `${key}.xyz`, format_id: "xyz", last_seen_at: at });
+    }
+    renderRail({ activeFileId: null });
+    const links = await screen.findAllByRole("link", { name: /f[ab]\.xyz/ });
+    const hrefs = links.map((l) => l.getAttribute("href"));
+    fireEvent.keyDown(window, { key: "j" });
+    expect(push).toHaveBeenLastCalledWith(hrefs[0]);
+    fireEvent.keyDown(window, { key: "k" });
+    expect(push).toHaveBeenLastCalledWith(hrefs[hrefs.length - 1]);
+  });
+
+  it("moves from the active file and stops at the ends", async () => {
+    for (const [key, at] of [
+      ["fa", "2026-08-30T00:00:00Z"],
+      ["fb", "2026-08-31T00:00:00Z"],
+    ] as const) {
+      pushRecent({ key, href: `/f/${key}`, filename: `${key}.xyz`, format_id: "xyz", last_seen_at: at });
+    }
+    const first = renderRail({ activeFileId: "fa" });
+    const hrefs = (await screen.findAllByRole("link", { name: /f[ab]\.xyz/ })).map((l) => l.getAttribute("href"));
+    first.unmount();
+    const firstKey = hrefs[0]?.slice(3) ?? "";
+    renderRail({ activeFileId: firstKey });
+    await screen.findAllByRole("link", { name: /f[ab]\.xyz/ });
+    fireEvent.keyDown(window, { key: "k" });
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "j" });
+    expect(push).toHaveBeenLastCalledWith(hrefs[1]);
   });
 
   it("lists a session file with its format badge, linking to its workspace", async () => {

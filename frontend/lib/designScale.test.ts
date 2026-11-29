@@ -5,16 +5,18 @@ import { describe, expect, it } from "vitest";
 /**
  * The design-scale lint (redesign §9). Spacing is 4/8/12/16/24/32 (Tailwind 1/2/3/4/6/8), radius is
  * 2/4/6 (`rounded-sm` / `rounded` / `rounded-md`) — so the classes below must not appear in
- * `app/` or `components/` (type is not linted here):
+ * `app/` or `components/`:
  *   - `rounded-lg|xl|2xl|3xl` (any side variant), and `rounded-full` except on dots/progress bars
  *     (a line that also sizes the element at h-1…h-3 or h-[1.1em]);
  *   - `p-5`, `p-7`, `gap-5`, `gap-7` and their axis/side variants;
- *   - arbitrary pixel values `[Npx]`.
+ *   - arbitrary pixel values `[Npx]`;
+ *   - type sizes above the scale's 24 px `text-xl` (`text-2xl` and up — Tailwind's defaults, which the
+ *     scale extends rather than replaces, so they still compile; S6, D310).
  * Like `lib/bundleSplit.test.ts` this is a source-level walk, not a runtime check.
  *
  * KNOWN_DEBT lists the files that still carry pre-redesign classes. Every later slice rebuilds some
  * of them and must delete the entries it fixes (a listed file that is now clean fails this test), so
- * the list only shrinks; it is empty at S6.
+ * the list only shrinks. It emptied at S6 (D310) and stays empty: the scale now holds everywhere.
  */
 const ROOT = process.cwd();
 const SCAN_DIRS = ["app", "components"];
@@ -25,43 +27,16 @@ const DOT_RE = /\bh-(?:1|1\.5|2|2\.5|3)(?![\d.])|h-\[1\.1em\]/;
 const SPACING_RE =
   /\b(?:p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-(?:5|7)\b/;
 const ARBITRARY_PX_RE = /\[\d+px\]/;
+const TYPE_RE = /\btext-(?:[2-9]xl)\b/;
 
-type Rule = "radius" | "radiusFull" | "spacing" | "arbitraryPx";
+type Rule = "radius" | "radiusFull" | "spacing" | "arbitraryPx" | "type";
 
 const KNOWN_DEBT: Record<Rule, string[]> = {
-  radius: [
-    "components/AnalysisResults.tsx",
-    "components/DownloadPanel.tsx",
-    "components/ErrorEnvelope.tsx",
-    "components/Provenance.tsx",
-    "components/command/CommandPalette.tsx",
-    "components/history/HistoryTableView.tsx",
-    "components/presets/PresetManager.tsx",
-    "components/recovery/DecisionCard.tsx",
-    "components/recovery/RecoveryStep.tsx",
-    "components/repair/RepairPicker.tsx",
-    "components/report/ConversionReportPanel.tsx",
-    "components/report/RefusalPanel.tsx",
-    "components/report/ValidationReportPanel.tsx",
-    "components/shell/DemoPrivacyGate.tsx",
-    "components/upload/UploadDropzone.tsx",
-    "components/workspace/ConversionJob.tsx",
-    "components/workspace/ConversionRecord.tsx",
-  ],
-  radiusFull: [
-    "components/JobPhase.tsx",
-    "components/report/ReportToolbar.tsx",
-    "components/report/SummaryChips.tsx",
-    "components/shell/SourceRail.tsx",
-  ],
-  spacing: [
-    "app/formats/page.tsx",
-    "components/formats/FormatDetail.tsx",
-    "components/formats/FormatGuidePanel.tsx",
-    "components/recovery/RecoveryStep.tsx",
-    "components/upload/LandingUpload.tsx",
-  ],
+  radius: [],
+  radiusFull: [],
+  spacing: [],
   arbitraryPx: [],
+  type: [],
 };
 
 function sourceFiles(dir: string): string[] {
@@ -89,6 +64,8 @@ function violates(rule: Rule, source: string): boolean {
       return SPACING_RE.test(source);
     case "arbitraryPx":
       return ARBITRARY_PX_RE.test(source);
+    case "type":
+      return TYPE_RE.test(source);
   }
 }
 

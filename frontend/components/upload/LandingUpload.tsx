@@ -28,7 +28,7 @@ export function LandingUpload() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <UploadDropzone
         maxUploadBytes={limits?.max_upload_bytes ?? null}
         uploadRetentionHours={limits?.upload_retention_hours ?? null}

@@ -166,6 +166,33 @@ describe("DrawerHost", () => {
     expect(replace).toHaveBeenLastCalledWith("/f/file-1?drawer=raw", { scroll: false });
   });
 
+  it("toggles a drawer with its letter and closes it on Escape from anywhere", async () => {
+    render(<DrawerHost fileId="file-1" />);
+    fireEvent.keyDown(document.body, { key: "p" });
+    expect(screen.getByRole("complementary", { name: "Provenance" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "a" });
+    expect(screen.getByRole("complementary", { name: "Analysis" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "a" });
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: "s" });
+    expect(screen.getByRole("complementary", { name: "Structure" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Structure" })).toHaveFocus();
+  });
+
+  it("ignores the drawer letters while typing", () => {
+    render(
+      <>
+        <input aria-label="A field" />
+        <DrawerHost fileId="file-1" />
+      </>,
+    );
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "A field" }), { key: "r" });
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  });
+
   it("moves focus between tabs with the arrow keys, Home and End", async () => {
     render(<DrawerHost fileId="file-1" />);
     const first = screen.getByRole("tab", { name: "Structure" });

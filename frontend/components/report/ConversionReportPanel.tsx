@@ -85,7 +85,7 @@ export function ConversionReportPanel({
     <div
       ref={contentRef}
       onKeyDown={onRowNav}
-      className="space-y-4 rounded-lg border border-line p-4 focus-within:ring-1 focus-within:ring-accent"
+      className="space-y-4 rounded-md border border-line p-4 focus-within:ring-1 focus-within:ring-accent"
     >
       <header className="space-y-3">
         <div className="space-y-1">

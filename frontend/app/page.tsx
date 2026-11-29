@@ -44,7 +44,7 @@ export default async function LandingPage() {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Xtalate</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Xtalate</h1>
         <p className="max-w-2xl text-body">
           Loss-aware file conversion for computational chemistry — every conversion reports exactly
           what it kept, what it dropped, and why. Nothing is changed silently.

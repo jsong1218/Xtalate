@@ -138,7 +138,7 @@ export function ValidationReportPanel({ report }: { report: ValidationReport }) 
     typeof report.tolerance_profile.name === "string" ? report.tolerance_profile.name : null;
 
   return (
-    <div className="space-y-4 rounded-lg border border-line p-4">
+    <div className="space-y-4 rounded-md border border-line p-4">
       <header className="space-y-2">
         <h2 className="text-lg font-semibold text-strong">Validation report</h2>
         <LossTag kind={aggregate.kind}>{aggregate.label}</LossTag>

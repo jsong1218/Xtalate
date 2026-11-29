@@ -22,7 +22,7 @@ export default function HistoryPage() {
     <div className="space-y-6">
       <BackLink href="/" label="Home" />
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">History</h1>
+        <h1 className="text-xl font-semibold tracking-tight">History</h1>
         <p className="max-w-2xl text-body">
           Every conversion this instance has run, newest first — with the loss summary visible on
           each row. A conversion&rsquo;s report stays readable even after its uploaded source file

@@ -177,7 +177,7 @@ export function CommandPalette({
         ref={panelRef}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={trapTab}
-        className="relative w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-xl focus-within:ring-2 focus-within:ring-accent"
+        className="relative w-full max-w-xl overflow-hidden rounded-md border border-line bg-surface shadow-xl focus-within:ring-2 focus-within:ring-accent"
       >
         <div className="flex items-center gap-2 border-b border-line px-3">
           <span aria-hidden="true" className="text-faint">

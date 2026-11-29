@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { RailBatches } from "@/components/batch/RailBatches";
@@ -10,6 +11,7 @@ import { historyInfiniteQuery } from "@/lib/api/queries";
 import type { HistoryItem } from "@/lib/history/status";
 import { clearSelection, toggleSelected, useBatchSelection } from "@/lib/batch/selection";
 import { listRecents, mergeRecents, MAX_RECENTS, type RecentFile } from "@/lib/prefs/recents";
+import { useShortcut } from "@/lib/shortcuts";
 import { newestByFile, railStageDots, STAGE_TITLES, type StageMark } from "@/lib/workspace/railDots";
 
 /**
@@ -107,6 +109,19 @@ export function SourceRail({
   const files = useMemo(() => mergeRecents(persisted, seeded), [persisted, seeded]);
   const newest = useMemo(() => newestByFile(data?.pages[0]?.items ?? []), [data]);
   const names = useMemo(() => new Map(files.map((f) => [f.key, f.filename])), [files]);
+  // `j` / `k` step to the next / previous file in the rail (redesign §10). From a page that is not a
+  // file's bench, `j` opens the first file and `k` the last; past either end the key does nothing.
+  const router = useRouter();
+  function step(by: 1 | -1) {
+    if (files.length === 0) return false;
+    const at = files.findIndex((f) => f.key === activeFileId);
+    const next = at < 0 ? (by === 1 ? files[0] : files[files.length - 1]) : files[at + by];
+    if (!next) return false;
+    router.push(next.href);
+  }
+  useShortcut("file-next", () => step(1));
+  useShortcut("file-prev", () => step(-1));
+
   // Ticking two or more files switches a bench's stage 3 into batch mode (pipeline bench S5, D309).
   const selected = useBatchSelection();
   const batchHome = selected.length >= 2 ? (selected.includes(activeFileId ?? "") ? activeFileId : selected[0]) : null;
@@ -169,7 +184,7 @@ export function SourceRail({
           aria-controls={RAIL_NAV_ID}
           aria-label="Show sources"
           onClick={() => setMobileOpen(true)}
-          className="fixed bottom-20 left-4 z-30 rounded-full border border-wb-hairline bg-wb-rail px-3 py-2 text-xs font-medium text-body shadow-lg transition-colors hover:bg-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+          className="fixed bottom-20 left-4 z-30 rounded-md border border-wb-hairline bg-wb-rail px-3 py-2 text-xs font-medium text-body shadow-lg transition-colors hover:bg-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
         >
           Sources
         </button>

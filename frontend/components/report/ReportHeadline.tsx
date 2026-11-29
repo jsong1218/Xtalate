@@ -80,9 +80,9 @@ export function ReportHeadline({ record, level }: { record: ConversionRecord; le
   return (
     <header className="space-y-3">
       {level === 1 ? (
-        <h1 className="text-2xl font-semibold tracking-tight text-strong">{headline}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-strong">{headline}</h1>
       ) : (
-        <h2 className="font-serif text-2xl font-semibold leading-tight text-strong">{headline}</h2>
+        <h2 className="font-serif text-xl font-semibold leading-tight text-strong">{headline}</h2>
       )}
       <p className="max-w-prose text-body" data-testid="report-lede">
         {reportLede(record)}

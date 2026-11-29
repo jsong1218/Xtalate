@@ -67,7 +67,7 @@ function Card({
 }) {
   const border = tone === "fail" ? "border-cb-fail bg-cb-fail-bg" : "border-line bg-surface";
   return (
-    <section aria-label={title} className={`space-y-2 rounded-lg border p-4 ${border}`}>
+    <section aria-label={title} className={`space-y-2 rounded-md border p-4 ${border}`}>
       <h2 className="text-lg font-semibold text-strong">{title}</h2>
       {children}
     </section>
@@ -176,7 +176,7 @@ export function ConversionJob({
         <p className="font-mono text-xs text-faint">job {envelope.job_id}</p>
       ) : (
         <header className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight">
             {batch ? "Batch conversion" : "Conversion"}
           </h1>
           <p className="font-mono text-xs text-faint">job {envelope.job_id}</p>

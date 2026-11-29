@@ -27,7 +27,7 @@ export function HistoryTableView({
 }) {
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-lg border border-line">
+      <div className="overflow-x-auto rounded-md border border-line">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="bg-raised text-xs uppercase tracking-wide text-faint">
